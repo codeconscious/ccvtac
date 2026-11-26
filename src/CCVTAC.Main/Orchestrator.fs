@@ -252,7 +252,7 @@ module Orchestrator =
                 printer.Warning msg
                 Directories.deleteAllFiles dirName
                 |>> fun results ->
-                        Directories.printDeletionResults printer results
+                        Directories.printDeletionOutcomes printer results
                         Some "Files deleted successfully."
                 |!! sprintf "Error deleting leftover files after download: %s"
 
@@ -325,9 +325,9 @@ module Orchestrator =
     let private isWorkingDirReady (printer: Printer) dirName : Result<unit, string> =
         let emptyDirAndReport dirName =
             Directories.deleteAllFiles dirName
-            |>> (fun msgs ->
-                Directories.printDeletionResults printer msgs
-                printer.Debug "Files deleted.")
+            |>> fun outcomes ->
+                Directories.printDeletionOutcomes printer outcomes
+                printer.Debug "Files deleted."
 
         match Directories.warnIfAnyFiles Directories.maxFilesToShow dirName with
         | Ok () -> Ok ()

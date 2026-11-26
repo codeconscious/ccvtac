@@ -52,7 +52,7 @@ module Directories =
 
         delete <<| getDirectoryFileNames workingDirectory None
 
-    let printDeletionResults (printer: Printer) outcome : unit =
+    let printDeletionOutcomes (printer: Printer) outcome : unit =
         match outcome with
         | None ->
             printer.Info "No files for deletion found."
