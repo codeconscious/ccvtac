@@ -135,6 +135,9 @@ type Printer(showDebug: bool) =
     member this.EmptyLine() =
         printEmptyLines 1uy
 
+    member this.WriteException(exn) =
+        AnsiConsole.WriteException exn
+
     member this.GetInput(prompt) : string =
         printEmptyLines 1uy
         AnsiConsole.Ask<string>($"[skyblue1]{prompt}[/]")

@@ -67,7 +67,7 @@ module Program =
                     | _               -> ExitCodes.Success
                 with exn ->
                     printer.Critical $"Fatal error: {exn.Message}"
-                    AnsiConsole.WriteException exn
+                    printer.WriteException exn
                     printer.Info "Please help improve this tool by reporting this error \
                                   with any relevant data (URLs, settings, etc.) at \
                                   https://github.com/codeconscious/ccvtac/issues."
