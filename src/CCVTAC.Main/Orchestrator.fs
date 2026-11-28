@@ -20,7 +20,7 @@ module Orchestrator =
     type NextAction =
         | Continue
         | QuitByRequest
-        | QuitDueToErrors
+        | QuitDueToErrors of string list
 
     type BatchResults =
         { NextAction: NextAction
@@ -265,21 +265,20 @@ module Orchestrator =
                     input.Text,
                     processResult |!! (errorText >> List.singleton))
 
-                processResult |> Result.iterError (errorText >> printer.Error)
-
                 match processResult with
-                | Error (Fatal _) ->
-                    (QuitDueToErrors, settings, index)
+                | Error (Fatal error) ->
+                    (QuitDueToErrors [error], settings, index)
                 | _ ->
+                    processResult |> Result.iterError (errorText >> printer.Error)
+
                     let cleanupResult =
                         if input.Category.IsUrl
                         then deleteLeftoverFiles settings.WorkingDirectory
                         else Ok None
 
                     match cleanupResult with
-                    | Error errMsg ->
-                        printer.Error errMsg
-                        (QuitDueToErrors, settings, index + 1)
+                    | Error error ->
+                        (QuitDueToErrors [error], settings, index + 1)
                     | Ok message ->
                         message |> Option.iter printer.Debug
 
@@ -331,18 +330,19 @@ module Orchestrator =
 
         match Directories.warnIfAnyFiles Directories.maxFilesToShow dirName with
         | Ok () -> Ok ()
-        | Error err ->
-            printer.Error err
+        | Error error ->
+            printer.Error error
             match printer.AskToProceed("Delete leftover temporary files?") with
             | Proceed -> emptyDirAndReport dirName
             | Decline -> Error "Deletion of temporary files was declined."
 
     let start printer settings : NextAction =
         match isWorkingDirReady printer settings.WorkingDirectory with
-        | Error err ->
-            printer.Error err
-            printer.Error "Cannot continue until the working directory is emptied. Quitting..."
-            QuitDueToErrors // TODO: Modify QuitDueToErrors type to include optional errors?
+        | Error error ->
+            QuitDueToErrors [
+                error
+                "Cannot continue until the working directory is emptied. Quitting..."
+            ]
         | Ok () ->
             let results = ResultTracker printer
             let history = History(settings.HistoryFile, settings.HistoryDisplayCount)

@@ -1,13 +1,10 @@
 namespace CCVTAC.Main
 
-open CCVTAC.Main.IoUtilities
 open CCVTAC.Main.Orchestrator
 open CCVTAC.Main.Settings
 open CCVTAC.Main.Settings.Settings
 open Settings.IO
 open CCFSharpUtils.Collections
-open CCFSharpUtils.Text
-open Spectre.Console
 open System
 open System.IO
 
@@ -23,7 +20,7 @@ module Program =
 
     type private Command =
         | ShowHelp
-        | Run of settingsPath: FileInfo
+        | Run of settingsFile: FileInfo
         | Invalid of reason: string
 
     let private parse args =
@@ -63,10 +60,16 @@ module Program =
 
                 try
                     match Orchestrator.start printer settings with
-                    | QuitDueToErrors -> ExitCodes.OperationError
-                    | _               -> ExitCodes.Success
+                    | QuitDueToErrors errors ->
+                        match errors with
+                        | []    -> printer.Error  "Quitting due to an unspecified, unrecoverable error."
+                        | [err] -> printer.Error $"Quitting due to an unrecoverable error: {err}"
+                        | errs  -> "Quitting due to unrecoverable errors:" :: errs
+                                   |> List.iter printer.Error
+                        ExitCodes.OperationError
+                    | _ -> ExitCodes.Success
                 with exn ->
-                    printer.Critical $"Fatal error: {exn.Message}"
+                    printer.Critical $"Quitting due to an unexpected, fatal error: {exn.Message}"
                     printer.WriteException exn
                     printer.Info "Please help improve this tool by reporting this error \
                                   with any relevant data (URLs, settings, etc.) at \
