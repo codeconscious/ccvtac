@@ -16,7 +16,7 @@ module Program =
     type ExitCodes =
         | Success = 0
         | ArgError = 1
-        | OperationError = 2
+        | OpError = 2
 
     type private Command =
         | ShowHelp
@@ -45,7 +45,7 @@ module Program =
                 ExitCodes.Success
             | Error err ->
                 printer.Error err
-                ExitCodes.OperationError
+                ExitCodes.OpError
         else
             match read settingsFile with
             | Error err ->
@@ -66,7 +66,7 @@ module Program =
                         | [err] -> printer.Error $"Quitting due to an unrecoverable error: {err}"
                         | errs  -> "Quitting due to unrecoverable errors:" :: errs
                                    |> List.iter printer.Error
-                        ExitCodes.OperationError
+                        ExitCodes.OpError
                     | _ -> ExitCodes.Success
                 with exn ->
                     printer.Critical $"Quitting due to an unexpected, fatal error: {exn.Message}"
@@ -74,7 +74,7 @@ module Program =
                     printer.Info "Please help improve this tool by reporting this error \
                                   with any relevant data (URLs, settings, etc.) at \
                                   https://github.com/codeconscious/ccvtac/issues."
-                    ExitCodes.OperationError
+                    ExitCodes.OpError
         |> int
 
     [<EntryPoint>]
