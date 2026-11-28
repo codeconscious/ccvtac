@@ -11,7 +11,7 @@ open System.IO
 module Program =
 
     let private helpFlags = [| "-h"; "--help" |]
-    let private settingsFileFlags = [| "-s"; "--settings" |]
+    let private settingsFlags = [| "-s"; "--settings" |]
 
     type ExitCodes =
         | Success = 0
@@ -25,7 +25,7 @@ module Program =
 
     let private parse args =
         match args with
-        | [| flag; path |] when Array.containsIgnoreCase flag settingsFileFlags ->
+        | [| flag; path |] when Array.containsIgnoreCase flag settingsFlags ->
             Run (FileInfo path)
         | [| flag; _ |] ->
             Invalid $"Unrecognized flag '{flag}'."
