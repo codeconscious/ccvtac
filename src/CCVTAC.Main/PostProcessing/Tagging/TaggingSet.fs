@@ -2,9 +2,9 @@ namespace CCVTAC.Main.PostProcessing.Tagging
 
 open CCVTAC.Main.IoUtilities
 open CCFSharpUtils.Collections
-open CCFSharpUtils.Operators
 open CCFSharpUtils.Text
-open FsToolkit.ErrorHandling
+open FSharpPlus
+open FSharpPlus.Data
 open System.IO
 open System.Text.RegularExpressions
 
@@ -28,15 +28,17 @@ module TaggingSet =
 
     let private create v a j i =
         { VideoId    = v
-          AudioFiles = a |> List.ofSeq
+          AudioFiles = a
           JsonFile   = j
           ImageFile  = i }
 
-    let private createValidated (videoId, fileNames) : Result<TaggingSet, string list> =
+    let private createValidated (videoId, fileNames) : Validation<string NonEmptyList, TaggingSet> =
         let hasSupportedAudioExt (fileName: string) =
             match Path.GetExtension fileName with
             | ""  -> false
+#nowarn FS3261
             | ext -> Files.audioFileExts |> List.containsIgnoreCase ext
+#warnon FS3261
 
         let audioFiles = fileNames |> List.filter hasSupportedAudioExt
         let jsonFiles  = fileNames |> Files.filterByExt Files.jsonFileExt
@@ -44,7 +46,7 @@ module TaggingSet =
             Files.imageFileExts
             |> List.collect (fun ext -> fileNames |> Files.filterByExt ext)
 
-        validation {
+        applicative {
             let! a = List.ensureNotEmptyV audioFiles
                          $"No supported audio files found for video ID {videoId}."
             and! j = List.ensureOneV jsonFiles
@@ -79,5 +81,4 @@ module TaggingSet =
             |> List.groupBy _.VideoId
             |> List.mapSnd _.FileName
             |> List.map createValidated
-            |> List.sequenceResultA
-            |!! List.collect id
+            |> sequence
