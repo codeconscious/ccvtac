@@ -34,12 +34,11 @@ module TaggingSet =
 
     let private createValidated (videoId, fileNames) : Validation<string NonEmptyList, TaggingSet> =
         let hasSupportedAudioExt (fileName: string) =
+#nowarn FS3261 // For IDEs only, which emit a null warning here, though compilation itself is fine.
             match Path.GetExtension fileName with
-            | ""  -> false
-#nowarn FS3261
+            | empty when String.hasNoText empty -> false
             | ext -> Files.audioFileExts |> List.containsIgnoreCase ext
 #warnon FS3261
-
         let audioFiles = fileNames |> List.filter hasSupportedAudioExt
         let jsonFiles  = fileNames |> Files.filterByExt Files.jsonFileExt
         let imageFiles =
