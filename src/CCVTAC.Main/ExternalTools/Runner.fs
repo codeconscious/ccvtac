@@ -40,16 +40,18 @@ module Runner =
         match Process.Start processStartInfo with
         | Null ->
             Error $"Could not locate or start {command.Tool}."
-        | NonNull process' ->
-            let error = process'.StandardError.ReadToEnd()
+        | NonNull proc ->
+            let error = proc.StandardError.ReadToEnd()
 
-            process'.WaitForExit()
+            proc.WaitForExit()
             printer.Info $"{command.Tool} finished in {watch.ElapsedFriendly}."
 
-            let trimmedError = if String.hasText error
-                               then Some (String.trimTerminalLineBreak error)
-                               else None
+            let maybeError = String.toOption error
 
-            if isSuccessExitCode otherSuccessExitCodes process'.ExitCode
-            then Ok { ExitCode = process'.ExitCode; Error = trimmedError }
-            else Error $"{command.Tool} exited with code {process'.ExitCode}: {trimmedError}."
+            if isSuccessExitCode otherSuccessExitCodes proc.ExitCode then
+                Ok { ExitCode = proc.ExitCode
+                     Error    = maybeError }
+            else
+                match maybeError with
+                | Some err -> Error $"%s{command.Tool} exited with code %d{proc.ExitCode}: %s{err}."
+                | None     -> Error $"%s{command.Tool} exited with code %d{proc.ExitCode}."
