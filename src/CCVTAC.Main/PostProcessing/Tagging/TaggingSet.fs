@@ -28,7 +28,7 @@ module TaggingSet =
 
     // Regex group 0 is the full filename, and group 1 contains the video ID.
     let hasVideoIdRgx =
-        Regex(@".+\[([\w_\-]{11})\](?:.*)?\.(\w+)", RegexOptions.Compiled)
+        Regex(@".+\[([\w\-]{11})\](?:.*)?\.(\w+)", RegexOptions.Compiled)
 
     let private create v a j i =
         { VideoId    = v
