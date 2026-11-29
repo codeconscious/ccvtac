@@ -65,19 +65,30 @@ module TaggingSet =
         else
             let relevantFileInfo fileName =
                 // Regex group 0 is the full filename, and group 1 contains the video ID.
-                let fileNamesHavingVideoIdsRgx =
+                let hasVideoIdRgx =
                     Regex(@".+\[([\w_\-]{11})\](?:.*)?\.(\w+)", RegexOptions.Compiled)
 
                 fileName
-                |> Rgx.trySuccessMatch fileNamesHavingVideoIdsRgx
+                |> Rgx.trySuccessMatch hasVideoIdRgx
                 |> Option.map (fun m ->
                     {| FileName = m.Groups[0].Value
                        VideoId  = m.Groups[1].Value |} )
 
-            filePaths
-            |> List.ofSeq
-            |> List.choose relevantFileInfo
-            |> List.groupBy _.VideoId
-            |> List.mapSnd _.FileName
-            |> List.map createValidated
-            |> sequence
+            let results =
+                filePaths
+                |> List.ofSeq
+                |> List.choose relevantFileInfo
+                |> List.groupBy _.VideoId
+                |> List.map (fun (videoId, infos) ->
+                    createValidated (videoId, infos |> List.map _.FileName))
+
+            let errors =
+                results
+                |> List.collect (function
+                    | Failure errs -> NonEmptyList.toList errs
+                    | Success _ -> [])
+
+            if List.isEmpty errors then
+                Ok (results |> List.choose (function Success ts -> Some ts | Failure _ -> None))
+            else
+                Error errors

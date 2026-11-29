@@ -8,7 +8,7 @@ open CCVTAC.Main.Downloading.Downloading
 open CCVTAC.Main.ExternalTools
 open CCVTAC.Main.Settings.Settings
 open CCFSharpUtils
-open FsToolkit.ErrorHandling
+open FSharpPlus
 open System
 
 module Downloader =
@@ -124,7 +124,7 @@ module Downloader =
             | Error err -> Error [$"Supplementary metadata download failed: {err}"]
 
     let run (printer: Printer) (mediaType: MediaType) userSettings : Result<string, string list> =
-        result {
+        monad {
             let rawUrls = generateDownloadUrl mediaType
             let urls =
                 { Primary = PrimaryUrl rawUrls[0]
