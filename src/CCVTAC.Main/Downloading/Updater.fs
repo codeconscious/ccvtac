@@ -4,6 +4,7 @@ open CCVTAC.Main
 open CCVTAC.Main.ExternalTools
 open CCVTAC.Main.Settings.Settings
 open CCFSharpUtils.Text
+open FSharpPlus
 open System
 
 module Updater =
@@ -24,7 +25,7 @@ module Updater =
                 match splitCommand userSettings.DownloaderUpdateCommand with
                 | tool :: args ->
                     ToolSettings.create tool args userSettings.WorkingDirectory
-                    |> Result.bind (fun settings -> Runner.runTool printer settings [])
+                    >>= fun settings -> Runner.runTool printer settings []
                 | [] ->
                     Error "No downloader update command could be parsed."
 
@@ -33,7 +34,7 @@ module Updater =
                 if details.ExitCode <> successExitCode then
                     printer.Warning <|
                         match details.Error with
-                        | Some errMsg -> $"Update completed with minor issues: {errMsg}"
-                        | None        -> "Update completed with minor unspecified issues."
-            | Error msg ->
-                printer.Error $"Update failure: {msg}"
+                        | Some message -> $"Update completed with minor issues: {message}"
+                        | None         ->  "Update completed with unspecified minor issues."
+            | Error message ->
+                printer.Error $"Update failure: {message}"

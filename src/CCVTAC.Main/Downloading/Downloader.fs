@@ -49,9 +49,7 @@ module Downloader =
             if userSettings.QuietMode then [ "--quiet"; "--no-warnings" ] else []
 
         let additionalOptionArgs =
-            userSettings.DownloaderAdditionalOptions
-            |> Option.map splitOnSpaces
-            |> Option.defaultValue []
+            option splitOnSpaces [] userSettings.DownloaderAdditionalOptions
 
         let mediaSpecificArgs =
             match mediaType with
@@ -72,7 +70,7 @@ module Downloader =
     /// Creates the tool settings for the configured downloader and runs it.
     let private runDownloader (printer: Printer) userSettings args : Result<ToolResult, string> =
         ToolSettings.create userSettings.DownloaderCommand args userSettings.WorkingDirectory
-        |> Result.bind (fun settings -> runTool printer settings [ 1 ])
+        >>= fun settings -> runTool printer settings [ 1 ]
 
     let wrapUrlInMediaType url : Result<MediaType, string> =
         mediaTypeWithIds url
@@ -120,8 +118,8 @@ module Downloader =
                     retryLoop errors (passesRemaining - 1) userSettings.AudioFormats
                 | format :: remainingFormats ->
                     match attemptAudioFormat format errors with
-                    | Ok msgs    -> Ok msgs
-                    | Error errs -> retryLoop errs passesRemaining remainingFormats
+                    | Ok messages  -> Ok messages
+                    | Error errors -> retryLoop errors passesRemaining remainingFormats
 
         match userSettings.AudioFormats with
         | []      -> Error [ "No audio formats are configured." ]
@@ -137,7 +135,7 @@ module Downloader =
             | Ok _      -> Ok "Supplementary metadata download completed OK."
             | Error err -> Error [ $"Supplementary metadata download failed: {err}" ]
 
-    let run (printer: Printer) (mediaType: MediaType) userSettings : Result<string, string list> =
+    let run (printer: Printer) mediaType userSettings : Result<string, string list> =
         monad {
             let rawUrls = generateDownloadUrl mediaType
             let urls =

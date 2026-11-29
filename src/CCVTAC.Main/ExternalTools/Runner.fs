@@ -1,12 +1,12 @@
 namespace CCVTAC.Main.ExternalTools
 
 open System.IO
+open System.ComponentModel
+open System.Diagnostics
 open CCVTAC.Main
 open CCFSharpUtils.Text
 open Startwatch.Library
-open System
-open System.ComponentModel
-open System.Diagnostics
+open FSharpPlus
 
 module Runner =
 
@@ -15,7 +15,7 @@ module Runner =
     [<Literal>]
     let private successExitCode = 0
 
-    let private isSuccessExitCode (otherSuccessExitCodes: int list) (exitCode: int) =
+    let private isSuccessExitCode otherSuccessExitCodes exitCode =
         List.contains exitCode (successExitCode :: otherSuccessExitCodes)
 
     let private buildStartInfo (toolSettings: ToolSettings) =
@@ -58,7 +58,7 @@ module Runner =
 
         buildStartInfo toolSettings
         |> tryStart
-        |> Result.bind (fun proc ->
+        >>= fun proc ->
             use _ = proc
             let rawError = proc.StandardError.ReadToEnd()
 
@@ -73,4 +73,4 @@ module Runner =
             else
                 match maybeError with
                 | Some err -> Error $"%s{tool} exited with code %d{proc.ExitCode}: %s{err}."
-                | None     -> Error $"%s{tool} exited with code %d{proc.ExitCode}.")
+                | None     -> Error $"%s{tool} exited with code %d{proc.ExitCode}."
