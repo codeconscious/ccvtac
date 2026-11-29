@@ -26,6 +26,10 @@ module TaggingSet =
     let allFiles t =
         t.AudioFiles @ [t.JsonFile; t.ImageFile]
 
+    // Regex group 0 is the full filename, and group 1 contains the video ID.
+    let hasVideoIdRgx =
+        Regex(@".+\[([\w_\-]{11})\](?:.*)?\.(\w+)", RegexOptions.Compiled)
+
     let private create v a j i =
         { VideoId    = v
           AudioFiles = a
@@ -33,12 +37,14 @@ module TaggingSet =
           ImageFile  = i }
 
     let private createValidated (videoId, fileNames) : Validation<string NonEmptyList, TaggingSet> =
+
+#nowarn FS3261 // For IDEs only, which emit a null warning in createValidated, though compilation itself is fine.
         let hasSupportedAudioExt (fileName: string) =
-#nowarn FS3261 // For IDEs only, which emit a null warning here, though compilation itself is fine.
             match Path.GetExtension fileName with
-            | empty when String.hasNoText empty -> false
-            | ext -> Files.audioFileExts |> List.containsIgnoreCase ext
+            | ext when String.hasText ext -> Files.audioFileExts |> List.containsIgnoreCase ext
+            | _ -> false
 #warnon FS3261
+
         let audioFiles = fileNames |> List.filter hasSupportedAudioExt
         let jsonFiles  = fileNames |> Files.filterByExt Files.jsonFileExt
         let imageFiles =
@@ -64,10 +70,6 @@ module TaggingSet =
             Error ["No file paths to create a tagging set were provided."]
         else
             let relevantFileInfo fileName =
-                // Regex group 0 is the full filename, and group 1 contains the video ID.
-                let hasVideoIdRgx =
-                    Regex(@".+\[([\w_\-]{11})\](?:.*)?\.(\w+)", RegexOptions.Compiled)
-
                 fileName
                 |> Rgx.trySuccessMatch hasVideoIdRgx
                 |> Option.map (fun m ->
@@ -92,3 +94,4 @@ module TaggingSet =
                 Ok (results |> List.choose (function Success ts -> Some ts | Failure _ -> None))
             else
                 Error errors
+
