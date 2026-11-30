@@ -73,9 +73,8 @@ module TaggingSet =
             let relevantFileInfo fileName =
                 fileName
                 |> Rgx.trySuccessMatch videoIdRgx
-                |> Option.map (fun m ->
-                    {| FileName = m.Groups[0].Value
-                       VideoId  = m.Groups[1].Value |} )
+                |> Option.map (fun m -> {| FileName = m.Groups[0].Value
+                                           VideoId  = m.Groups[1].Value |} )
 
             let results =
                 filePaths
@@ -95,4 +94,3 @@ module TaggingSet =
                 Ok (results |> List.choose (function Success ts -> Some ts | Failure _ -> None))
             else
                 Error errors
-
