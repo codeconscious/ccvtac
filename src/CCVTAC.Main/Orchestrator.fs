@@ -89,7 +89,10 @@ module Orchestrator =
             | Error errMsg ->
                 Error (Recoverable $"URL parse error: %s{errMsg}")
             | Ok mediaType ->
-                printer.Info $"%s{typeName mediaType} URL '%s{url}' detected."
+                printer.Info(
+                    $"%s{typeName mediaType} URL '%s{url}' detected.",
+                    PrintOptions.DefaultWithLineBefore)
+
                 history.Append(url, urlInputTime, printer)
 
                 let downloadResult = Downloader.run printer mediaType settings
@@ -143,9 +146,13 @@ module Orchestrator =
             Read = _.QuietMode
             AfterToggle = fun s -> printer.ShowDebug(not s.QuietMode) } ]
 
-    let processCommand printer command settings (history: History) : Result<BatchResults, string> =
+    let processCommand printer command settings (history: History)
+        : Result<BatchResults, string> =
+
         let checkCommand = List.containsIgnoreCase command
-        let toggle = toggleSpecs printer |> List.tryFind (fun spec -> checkCommand spec.Triggers)
+
+        let toggle = toggleSpecs printer
+                     |> List.tryFind (fun spec -> checkCommand spec.Triggers)
 
         match toggle with
         | Some spec ->
