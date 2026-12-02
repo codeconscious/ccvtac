@@ -8,17 +8,12 @@ open CCVTAC.Main.Downloading.Downloading
 open CCVTAC.Main.ExternalTools
 open CCVTAC.Main.Settings.Settings
 open CCFSharpUtils
+open CCFSharpUtils.Text
 open FSharpPlus
-open System
 
 module Downloader =
 
     let maximumFormatPasses = 3
-
-    /// Splits a user-supplied option string on spaces, discarding empty entries.
-    /// Quoted values containing spaces are not supported here.
-    let private splitOnSpaces (s: string) : string list =
-        s.Split([| ' ' |], StringSplitOptions.RemoveEmptyEntries) |> List.ofArray
 
     /// Builds the downloader's argument list. Each element is a single argv entry,
     /// so flags and their values are kept as separate elements.
@@ -49,7 +44,7 @@ module Downloader =
             if userSettings.QuietMode then [ "--quiet"; "--no-warnings" ] else []
 
         let additionalOptionArgs =
-            option splitOnSpaces [] userSettings.DownloaderAdditionalOptions
+            option String.splitOnSpaces [] userSettings.DownloaderAdditionalOptions
 
         let mediaSpecificArgs =
             match mediaType with

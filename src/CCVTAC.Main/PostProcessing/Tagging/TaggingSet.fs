@@ -72,7 +72,7 @@ module TaggingSet =
         else
             let relevantFileInfo fileName =
                 fileName
-                |> Rgx.trySuccessMatch videoIdRgx
+                |> Rgx.tryMatch videoIdRgx
                 |> Option.map (fun m -> {| FileName = m.Groups[0].Value
                                            VideoId  = m.Groups[1].Value |} )
 
