@@ -5,7 +5,6 @@ open Spectre.Console
 
 [<AutoOpen>]
 module Shared =
-    open System
 
     type ConfirmationAnswer =
         | Proceed
@@ -29,6 +28,3 @@ module Shared =
                 |> loop seconds)
 
         doneMsgFn seconds
-
-    let private splitOnSpaces (text: string) : string list =
-        text.Split([| ' ' |], StringSplitOptions.RemoveEmptyEntries) |> List.ofArray
