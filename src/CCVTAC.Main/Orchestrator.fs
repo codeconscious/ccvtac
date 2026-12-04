@@ -146,9 +146,7 @@ module Orchestrator =
             Read = _.QuietMode
             AfterToggle = fun s -> printer.ShowDebug(not s.QuietMode) } ]
 
-    let processCommand printer command settings (history: History)
-        : Result<BatchResults, string> =
-
+    let processCommand printer command settings (history: History) : Result<BatchResults, string> =
         let checkCommand = List.containsIgnoreCase command
 
         let toggle = toggleSpecs printer
