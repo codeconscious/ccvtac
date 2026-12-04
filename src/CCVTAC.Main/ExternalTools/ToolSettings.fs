@@ -1,5 +1,7 @@
 namespace CCVTAC.Main.ExternalTools
 
+open CCFSharpUtils.Text
+
 /// Settings to govern the behavior of an external program.
 type ToolSettings =
     private
@@ -18,7 +20,7 @@ module ToolSettings =
     let runSummary t = $"Running %s{toolName t} using `%s{tool t} %s{argText t}`."
 
     let create tool args workingDir : Result<ToolSettings, string> =
-        if System.String.IsNullOrWhiteSpace tool then
+        if String.hasNoText tool then
             Error "Tool name must not be empty."
         else
             Ok { Tool = tool
