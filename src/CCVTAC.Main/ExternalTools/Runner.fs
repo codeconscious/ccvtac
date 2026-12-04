@@ -54,7 +54,8 @@ module Runner =
 
         let watch = Watch()
         let tool = ToolSettings.tool toolSettings
-        printer.Info $"Running {tool}..."
+        let args = ToolSettings.args toolSettings |> String.concat " "
+        printer.Info $"Running {tool} using `{tool} {args}`..."
 
         buildStartInfo toolSettings
         |> tryStart
