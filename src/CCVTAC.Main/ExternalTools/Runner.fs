@@ -12,11 +12,10 @@ module Runner =
 
     type ToolResult = { ExitCode: int; Error: string option }
 
-    [<Literal>]
-    let private successExitCode = 0
-
-    let private isSuccessExitCode otherSuccessExitCodes exitCode =
-        List.contains exitCode (successExitCode :: otherSuccessExitCodes)
+    let private isSuccessExitCode customSuccessCodes actualCode =
+        let normalSuccessCode = 0
+        let allSuccessCodes = normalSuccessCode :: customSuccessCodes
+        allSuccessCodes |> List.contains actualCode
 
     let private buildStartInfo (toolSettings: ToolSettings) =
         let psi = ProcessStartInfo(ToolSettings.tool toolSettings)
@@ -42,11 +41,7 @@ module Runner =
         | :? DirectoryNotFoundException as ex ->
             Error $"Working directory for {psi.FileName} does not exist: {ex.Message}"
 
-    /// Calls an external application.
-    /// <param name="printer">Receives progress information about the tool's execution.</param>
-    /// <param name="toolSettings">Settings governing the tool, its arguments, and its working directory.</param>
-    /// <param name="otherSuccessExitCodes">Additional exit codes, other than 0, that can be treated as non-failures.</param>
-    let runTool (printer: Printer) toolSettings otherSuccessExitCodes : Result<ToolResult, string> =
+    let runTool (printer: Printer) toolSettings customSuccessCodes : Result<ToolResult, string> =
         let watch = Watch()
 
         let toolName = ToolSettings.toolName toolSettings
@@ -63,7 +58,7 @@ module Runner =
 
             let maybeError = String.toOption rawError
 
-            if isSuccessExitCode otherSuccessExitCodes proc.ExitCode then
+            if isSuccessExitCode customSuccessCodes proc.ExitCode then
                 Ok { ExitCode = proc.ExitCode
                      Error    = maybeError }
             else
