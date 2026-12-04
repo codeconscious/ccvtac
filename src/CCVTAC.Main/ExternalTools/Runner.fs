@@ -24,7 +24,7 @@ module Runner =
         for arg in ToolSettings.args toolSettings do
             psi.ArgumentList.Add arg
 
-        psi.WorkingDirectory <- ToolSettings.workingDirectory toolSettings
+        psi.WorkingDirectory <- ToolSettings.workingDir toolSettings
         psi.UseShellExecute <- false
         psi.RedirectStandardOutput <- false
         psi.RedirectStandardError <- true
@@ -46,16 +46,11 @@ module Runner =
     /// <param name="printer">Receives progress information about the tool's execution.</param>
     /// <param name="toolSettings">Settings governing the tool, its arguments, and its working directory.</param>
     /// <param name="otherSuccessExitCodes">Additional exit codes, other than 0, that can be treated as non-failures.</param>
-    let runTool
-        (printer: Printer)
-        (toolSettings: ToolSettings)
-        (otherSuccessExitCodes: int list)
-        : Result<ToolResult, string> =
-
+    let runTool (printer: Printer) toolSettings otherSuccessExitCodes : Result<ToolResult, string> =
         let watch = Watch()
-        let tool = ToolSettings.tool toolSettings
-        let args = ToolSettings.args toolSettings |> String.concat " "
-        printer.Info $"Running {tool} using `{tool} {args}`..."
+
+        let toolName = ToolSettings.toolName toolSettings
+        printer.Info <| ToolSettings.runSummary toolSettings
 
         buildStartInfo toolSettings
         |> tryStart
@@ -64,7 +59,7 @@ module Runner =
             let rawError = proc.StandardError.ReadToEnd()
 
             proc.WaitForExit()
-            printer.Info $"{tool} finished in {watch.ElapsedFriendly}."
+            printer.Info $"{toolName} finished in {watch.ElapsedFriendly}."
 
             let maybeError = String.toOption rawError
 
@@ -73,5 +68,5 @@ module Runner =
                      Error    = maybeError }
             else
                 match maybeError with
-                | Some err -> Error $"%s{tool} exited with code %d{proc.ExitCode}: %s{err}."
-                | None     -> Error $"%s{tool} exited with code %d{proc.ExitCode}."
+                | Some err -> Error $"%s{toolName} exited with code %d{proc.ExitCode}: %s{err}."
+                | None     -> Error $"%s{toolName} exited with code %d{proc.ExitCode}."

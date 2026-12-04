@@ -5,18 +5,22 @@ type ToolSettings =
     private
         { Tool: string
           Args: string list
-          WorkingDirectory: string }
+          WorkingDir: string }
 
 module ToolSettings =
-    // Accessors
-    let tool t             = t.Tool
-    let args t             = t.Args
-    let workingDirectory t = t.WorkingDirectory
+    open System.IO
 
-    let create tool args workingDirectory : Result<ToolSettings, string> =
+    let tool t       = t.Tool
+    let toolName t   = t.Tool |> Path.GetFileName
+    let args t       = t.Args
+    let argText t    = t.Args |> String.concat " "
+    let workingDir t = t.WorkingDir
+    let runSummary t = $"Running %s{toolName t} using `%s{tool t} %s{argText t}`."
+
+    let create tool args workingDir : Result<ToolSettings, string> =
         if System.String.IsNullOrWhiteSpace tool then
             Error "Tool name must not be empty."
         else
             Ok { Tool = tool
                  Args = args
-                 WorkingDirectory = workingDirectory }
+                 WorkingDir = workingDir }
