@@ -237,7 +237,7 @@ module Orchestrator =
             let sleptMsg =
                 sleep
                     (fun remainingSeconds -> $"Sleeping for {secondsMsg remainingSeconds}...")
-                    (fun totalSeconds -> $"Slept for {secondsMsg totalSeconds}.")
+                    (fun totalSeconds     -> $"Slept for {secondsMsg totalSeconds}.")
                     seconds
             let options = PrintOptions.DefaultWithLineBefore
             printer.Info(sleptMsg, options)
