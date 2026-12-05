@@ -1,57 +1,67 @@
 namespace CCVTAC.Main.ExternalTools
 
+open System.IO
+open System.ComponentModel
+open System.Diagnostics
 open CCVTAC.Main
-open CCFSharpUtils.Collections
 open CCFSharpUtils.Text
 open Startwatch.Library
-open System
-open System.Diagnostics
+open FSharpPlus
 
 module Runner =
 
     type ToolResult = { ExitCode: int; Error: string option }
 
-    [<Literal>]
-    let private authenticSuccessExitCode = 0
+    let private isSuccessExitCode customSuccessCodes actualCode =
+        let normalSuccessCode = 0
+        let allSuccessCodes = normalSuccessCode :: customSuccessCodes
+        allSuccessCodes |> List.contains actualCode
 
-    let private isSuccessExitCode (otherSuccessExitCodes: int list) (exitCode: int) =
-        List.contains exitCode (authenticSuccessExitCode :: otherSuccessExitCodes)
+    let private buildStartInfo (toolSettings: ToolSettings) =
+        let psi = ProcessStartInfo(ToolSettings.tool toolSettings)
 
-    /// Calls an external application.
-    /// <param name="settings">Tool settings for execution</param>
-    /// <param name="otherSuccessExitCodes">Additional exit codes, other than 0, that can be treated as non-failures</param>
-    /// <param name="printer"></param>
-    let runTool (printer: Printer) toolSettings otherSuccessExitCodes : Result<ToolResult, string> =
+        for arg in ToolSettings.args toolSettings do
+            psi.ArgumentList.Add arg
+
+        psi.WorkingDirectory <- ToolSettings.workingDir toolSettings
+        psi.UseShellExecute <- false
+        psi.RedirectStandardOutput <- false
+        psi.RedirectStandardError <- true
+        psi.CreateNoWindow <- true
+        psi
+
+    let private tryStart (psi: ProcessStartInfo) : Result<Process, string> =
+        try
+            match Process.Start psi with
+            | Null         -> Error $"Could not start {psi.FileName}."
+            | NonNull proc -> Ok proc
+        with
+        | :? Win32Exception as ex ->
+            Error $"Could not locate or start {psi.FileName}: {ex.Message}"
+        | :? DirectoryNotFoundException as ex ->
+            Error $"Working directory for {psi.FileName} does not exist: {ex.Message}"
+
+    let runTool (printer: Printer) toolSettings customSuccessCodes : Result<ToolResult, string> =
         let watch = Watch()
-        printer.Info $"Running {toolSettings.CommandWithArgs}..."
 
-        let command =
-            toolSettings.CommandWithArgs.Split([|' '|], 2)
-            |> fun arr -> {| Tool = arr[0]
-                             Args = if Array.hasMultiple arr then arr[1] else String.Empty |}
+        let toolName = ToolSettings.toolName toolSettings
+        printer.Info <| ToolSettings.runSummary toolSettings
 
-        let processStartInfo = ProcessStartInfo command.Tool
-        processStartInfo.Arguments <- command.Args
-        processStartInfo.RedirectStandardOutput <- false
-        processStartInfo.RedirectStandardError <- true
-        processStartInfo.CreateNoWindow <- true
-        processStartInfo.WorkingDirectory <- toolSettings.WorkingDirectory
-
-        match Process.Start processStartInfo with
-        | Null ->
-            Error $"Could not locate or start {command.Tool}."
-        | NonNull proc ->
-            let error = proc.StandardError.ReadToEnd()
+        buildStartInfo toolSettings
+        |> tryStart
+        >>= fun proc ->
+            use _ = proc
+            let rawError = proc.StandardError.ReadToEnd()
 
             proc.WaitForExit()
-            printer.Info $"{command.Tool} finished in {watch.ElapsedFriendly}."
+            printer.Info $"{toolName} finished in {watch.ElapsedFriendly}."
 
-            let maybeError = String.toOption error
+            let maybeError = String.toOption rawError
 
-            if isSuccessExitCode otherSuccessExitCodes proc.ExitCode then
+            if isSuccessExitCode customSuccessCodes proc.ExitCode then
                 Ok { ExitCode = proc.ExitCode
                      Error    = maybeError }
             else
                 match maybeError with
-                | Some err -> Error $"%s{command.Tool} exited with code %d{proc.ExitCode}: %s{err}."
-                | None     -> Error $"%s{command.Tool} exited with code %d{proc.ExitCode}."
+                | Some err -> Error $"%s{toolName} exited with code %d{proc.ExitCode}: %s{err}."
+                | None     -> Error $"%s{toolName} exited with code %d{proc.ExitCode}."

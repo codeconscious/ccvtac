@@ -8,51 +8,64 @@ open CCVTAC.Main.Downloading.Downloading
 open CCVTAC.Main.ExternalTools
 open CCVTAC.Main.Settings.Settings
 open CCFSharpUtils
+open CCFSharpUtils.Text
 open FSharpPlus
-open System
 
 module Downloader =
 
     let maximumFormatPasses = 3
 
-    let generateDownloadArgs audioFormat userSettings (mediaType: MediaType option) additionalArgs : string =
+    /// Builds the downloader's argument list. Each element is a single argv entry,
+    /// so flags and their values are kept as separate elements.
+    let generateDownloadArgs audioFormat userSettings (mediaType: MediaType option) additionalArgs : string list =
         let writeJsonArg = "--write-info-json"
-        let trimFileNamesArg = "--trim-filenames 250"
 
-        let formatArg =
+        let formatArgs =
             match audioFormat with
             | None
             | Some "best" -> []
-            | Some format -> [$"-f {format}"]
+            | Some format -> [ "-f"; format ]
 
         let args =
             match mediaType with
             | None ->
-                [ "--flat-playlist"; writeJsonArg; trimFileNamesArg ]
+                [ "--flat-playlist"; writeJsonArg; "--trim-filenames"; "250" ]
             | Some _ ->
-                [ "--extract-audio" ] @ formatArg
-                @ [ $"--audio-quality {userSettings.AudioQuality}"
+                [ "--extract-audio" ]
+                @ formatArgs
+                @ [ "--audio-quality"; string userSettings.AudioQuality
                     "--write-thumbnail"
-                    "--convert-thumbnails jpg"
+                    "--convert-thumbnails"; "jpg"
                     writeJsonArg
-                    trimFileNamesArg
-                    "--retries 3" ]
+                    "--trim-filenames"; "250"
+                    "--retries"; "3" ]
 
-        let args' =
-            args
-            @ (if userSettings.QuietMode then [ "--quiet"; "--no-warnings" ] else [])
-            @ Option.toList userSettings.DownloaderAdditionalOptions
-            @ (match mediaType with
-               | None -> []
-               | Some mt ->
-                   [ if userSettings.SplitChapters then "--split-chapters"
-                     if isMultiVideo mt then
-                         $"--sleep-interval {userSettings.SleepSecondsBetweenDownloads}"
-                     if isMultiVideo mt && mt.IsStandardPlaylist then
-                         """-o "%(uploader).80B - %(playlist).80B - %(playlist_autonumber)s - %(title).150B [%(id)s].%(ext)s" --playlist-reverse""" ])
-            @ defaultArg additionalArgs []
+        let quietArgs =
+            if userSettings.QuietMode then [ "--quiet"; "--no-warnings" ] else []
 
-        String.Join(" ", args')
+        let additionalOptionArgs =
+            option String.splitOnSpaces [] userSettings.DownloaderAdditionalOptions
+
+        let mediaSpecificArgs =
+            match mediaType with
+            | None -> []
+            | Some mt ->
+                (if userSettings.SplitChapters then [ "--split-chapters" ] else [])
+                @ (if isMultiVideo mt then
+                       [ "--sleep-interval"; string userSettings.SleepSecondsBetweenDownloads ]
+                   else [])
+                @ (if isMultiVideo mt && mt.IsStandardPlaylist then
+                       [ "-o"
+                         "%(uploader).80B - %(playlist).80B - %(playlist_autonumber)s - %(title).150B [%(id)s].%(ext)s"
+                         "--playlist-reverse" ]
+                   else [])
+
+        args @ quietArgs @ additionalOptionArgs @ mediaSpecificArgs @ defaultArg additionalArgs []
+
+    /// Creates the tool settings for the configured downloader and runs it.
+    let private runDownloader (printer: Printer) userSettings args : Result<ToolResult, string> =
+        ToolSettings.create userSettings.DownloaderCommand args userSettings.WorkingDirectory
+        >>= fun settings -> runTool printer settings [ 1 ]
 
     let wrapUrlInMediaType url : Result<MediaType, string> =
         mediaTypeWithIds url
@@ -67,11 +80,8 @@ module Downloader =
             err :: Option.toList maybeSndErr
 
         let attemptAudioFormat format previousErrors =
-            let args = generateDownloadArgs (Some format) userSettings (Some mediaType) (Some [url])
-            let commandWithArgs = $"{userSettings.DownloaderCommand} {args}"
-            let downloadSettings = ToolSettings.create commandWithArgs userSettings.WorkingDirectory
-
-            let downloadResult = runTool printer downloadSettings [1]
+            let args = generateDownloadArgs (Some format) userSettings (Some mediaType) (Some [ url ])
+            let downloadResult = runDownloader printer userSettings args
             let anyFilesDownloaded = Num.isPos <| audioFileCount Files.audioFileExts userSettings.WorkingDirectory
 
             match downloadResult, anyFilesDownloaded with
@@ -79,7 +89,7 @@ module Downloader =
                 Ok <|
                     $"Successfully downloaded the \"{format}\" format."
                     :: match result.Error with
-                       | Some err -> [$"However, a minor issue was reported: {err}"]
+                       | Some err -> [ $"However, a minor issue was reported: {err}" ]
                        | None -> []
             | Ok result, false ->
                 let msg = $"While the downloader finished successfully, no audio files were downloaded in the \"{format}\" format."
@@ -89,13 +99,13 @@ module Downloader =
                 Error (previousErrors @ buildErrMsg msg (Some err))
             | Error err, false ->
                 let msg = $"A download error was reported for the \"{format}\" format, and no audio files were downloaded. {err}"
-                Error (previousErrors @ [msg])
+                Error (previousErrors @ [ msg ])
 
         let rec retryLoop errors passesRemaining formatsRemaining =
             if Num.isZero passesRemaining then
                 Error <|
                     errors
-                    @ [$"Gave up after {maximumFormatPasses} passes through the configured audio formats."]
+                    @ [ $"Gave up after {maximumFormatPasses} passes through the configured audio formats." ]
             else
                 match formatsRemaining with
                 | [] ->
@@ -103,27 +113,24 @@ module Downloader =
                     retryLoop errors (passesRemaining - 1) userSettings.AudioFormats
                 | format :: remainingFormats ->
                     match attemptAudioFormat format errors with
-                    | Ok msgs    -> Ok msgs
-                    | Error errs -> retryLoop errs passesRemaining remainingFormats
+                    | Ok messages  -> Ok messages
+                    | Error errors -> retryLoop errors passesRemaining remainingFormats
 
         match userSettings.AudioFormats with
-        | []      -> Error ["No audio formats are configured."]
+        | []      -> Error [ "No audio formats are configured." ]
         | formats -> retryLoop [] maximumFormatPasses formats
 
     let downloadMetadata (printer: Printer) userSettings (SupplementaryUrl url) : Result<string, string list> =
         match url with
         | None -> Ok "No supplementary metadata link found."
         | Some url' ->
-            let args = generateDownloadArgs None userSettings None (Some [url'])
-            let commandWithArgs = $"{userSettings.DownloaderCommand} {args}"
-            let downloadSettings = ToolSettings.create commandWithArgs userSettings.WorkingDirectory
-            let metadataDownloadResult = runTool printer downloadSettings [1]
+            let args = generateDownloadArgs None userSettings None (Some [ url' ])
 
-            match metadataDownloadResult with
-            | Ok _ -> Ok "Supplementary metadata download completed OK."
-            | Error err -> Error [$"Supplementary metadata download failed: {err}"]
+            match runDownloader printer userSettings args with
+            | Ok _      -> Ok "Supplementary metadata download completed OK."
+            | Error err -> Error [ $"Supplementary metadata download failed: {err}" ]
 
-    let run (printer: Printer) (mediaType: MediaType) userSettings : Result<string, string list> =
+    let run (printer: Printer) mediaType userSettings : Result<string, string list> =
         monad {
             let rawUrls = generateDownloadUrl mediaType
             let urls =
