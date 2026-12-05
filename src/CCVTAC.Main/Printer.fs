@@ -150,6 +150,3 @@ type Printer(showDebug: bool) =
         if (ask question [ yes; no ]) = yes
         then Proceed
         else Decline
-
-
-

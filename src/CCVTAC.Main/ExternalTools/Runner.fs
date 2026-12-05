@@ -63,5 +63,5 @@ module Runner =
                      Error    = maybeError }
             else
                 match maybeError with
-                | Some err -> Error $"%s{toolName} exited with code %d{proc.ExitCode}: %s{err}."
-                | None     -> Error $"%s{toolName} exited with code %d{proc.ExitCode}."
+                | Some err -> Error $"{toolName} exited with code %d{proc.ExitCode}: {err}."
+                | None     -> Error $"{toolName} exited with code %d{proc.ExitCode}."

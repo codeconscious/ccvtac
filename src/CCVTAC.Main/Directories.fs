@@ -43,9 +43,9 @@ module Directories =
                 for fileName in fileNames do
                     try
                         File.Delete fileName
-                        successes.Add $"• %s{fileName}"
+                        successes.Add $"• {fileName}"
                     with exn ->
-                        failures.Add $"• Error deleting \"%s{fileName}\": %s{exn.Message}"
+                        failures.Add $"• Error deleting \"{fileName}\": {exn.Message}"
 
                 Some { Successes = List.ofSeq successes
                        Failures  = List.ofSeq failures }
@@ -57,11 +57,11 @@ module Directories =
         | None ->
             printer.Info "No files for deletion found."
         | Some counts ->
-            printer.Info $"Deleted %s{countFiles counts.Successes.Length}."
+            printer.Info $"Deleted {countFiles counts.Successes.Length}."
             counts.Successes |> List.iter printer.Debug
 
             if List.isNotEmpty counts.Failures then
-                printer.Error $"%s{countFiles counts.Failures.Length} could not be deleted:"
+                printer.Error $"{countFiles counts.Failures.Length} could not be deleted:"
                 counts.Failures |> List.iter printer.Error
 
     let warnIfAnyFiles showMax dirName : Result<unit, string> =
@@ -80,7 +80,7 @@ module Directories =
                          |> String.concatNL)
                 |> fun sb ->
                     if fileNames.Length > showMax
-                    then sb.AppendLine $"... plus {fileNames.Length - showMax} more."
+                    then sb.AppendLine $"... plus %d{fileNames.Length - showMax} more."
                     else sb
                 // |> _.AppendLine("This sometimes occurs due to the same video appearing twice in playlists.")
                 |> _.ToString()
@@ -94,4 +94,4 @@ module Directories =
             |> Directory.CreateDirectory
             |> Ok
         with exn ->
-            Error $"Error accessing or creating directory \"%s{dirName}\": %s{exn.Message}"
+            Error $"Error accessing or creating directory \"{dirName}\": {exn.Message}"

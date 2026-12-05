@@ -22,11 +22,11 @@ module Tagger =
         try
             let json = File.ReadAllText taggingSet.JsonFile
             match json |> JsonSerializer.Deserialize<VideoMetadata> with
-            | Null -> Error $"Deserialized JSON was null for \"%s{taggingSet.JsonFile}\"."
+            | Null -> Error $"Deserialized JSON was null for \"{taggingSet.JsonFile}\"."
             | NonNull v -> Ok v
         with
-        | :? JsonException as exn -> Error $"%s{exn.Message}%s{String.nl}%s{exn.StackTrace}"
-        | exn -> Error $"Error reading JSON file \"%s{taggingSet.JsonFile}\": %s{exn.Message}."
+        | :? JsonException as exn -> Error $"{exn.Message}{String.nl}{exn.StackTrace}"
+        | exn -> Error $"Error reading JSON file \"{taggingSet.JsonFile}\": {exn.Message}."
 
     /// If a video was split into sub-videos, then the original video is unneeded and should be deleted.
     let private deleteSourceFile (printer: Printer) taggingSet : TaggingSet =
@@ -41,12 +41,12 @@ module Tagger =
 
             try
                 File.Delete largestFileInfo.FullName
-                printer.Debug $"Deleted source file \"%s{largestFileInfo.Name}\""
+                printer.Debug $"Deleted source file \"{largestFileInfo.Name}\""
                 { taggingSet with
                     AudioFiles = taggingSet.AudioFiles
                                  |> List.except [largestFileInfo.FullName] }
             with exn ->
-                printer.Error $"Error deleting source file \"%s{largestFileInfo.Name}\": %s{exn.Message}"
+                printer.Error $"Error deleting source file \"{largestFileInfo.Name}\": {exn.Message}"
                 taggingSet
 
     let private writeImageToFile (printer: Printer) (taggedFile: TaggedFile) imageFilePath =
@@ -59,7 +59,7 @@ module Tagger =
                 taggedFile.Tag.Pictures <- pics
                 printer.Debug "Image written to file tags OK."
             with exn ->
-                printer.Error $"Error writing image to the audio file: %s{exn.Message}"
+                printer.Error $"Error writing image to the audio file: {exn.Message}"
 
     let private releaseYear userSettings videoMetadata : uint32 option =
         if userSettings.IgnoreUploadYearUploaders |> List.containsIgnoreCase videoMetadata.Uploader then
@@ -80,19 +80,19 @@ module Tagger =
         : unit =
 
         let audioFileName = Path.GetFileName audioFilePath
-        printer.Debug $"Current audio file: \"%s{audioFileName}\""
+        printer.Debug $"Current audio file: \"{audioFileName}\""
 
         use taggedFile = TaggedFile.Create audioFilePath
         let patterns = settings.TagDetectionPatterns
 
         // Title
         if String.hasText videoData.Track then
-            printer.Debug $"• Using metadata title \"%s{videoData.Track}\""
+            printer.Debug $"• Using metadata title \"{videoData.Track}\""
             taggedFile.Tag.Title <- videoData.Track
         else
             match TagDetection.detectTitle videoData (Some videoData.Title) patterns with
             | Some title ->
-                printer.Debug $"• Detected title \"%s{title}\""
+                printer.Debug $"• Detected title \"{title}\""
                 taggedFile.Tag.Title <- title
             | None -> printer.Debug "No title was found."
 
@@ -103,33 +103,33 @@ module Tagger =
             let diffSummary =
                 if firstArtist = metadataArtists
                 then String.Empty
-                else $" (extracted from \"%s{metadataArtists}\")"
+                else $" (extracted from \"{metadataArtists}\")"
             taggedFile.Tag.Performers <- [| firstArtist |]
-            printer.Debug $"• Using metadata artist \"%s{firstArtist}\"%s{diffSummary}"
+            printer.Debug $"• Using metadata artist \"{firstArtist}\"{diffSummary}"
         else
             match TagDetection.detectArtist videoData None patterns with
             | None -> ()
             | Some artist ->
-                printer.Debug $"• Detected artist \"%s{artist}\""
+                printer.Debug $"• Detected artist \"{artist}\""
                 taggedFile.Tag.Performers <- [| artist |]
 
         // Album
         if String.hasText videoData.Album then
-            printer.Debug $"• Using metadata album \"%s{videoData.Album}\""
+            printer.Debug $"• Using metadata album \"{videoData.Album}\""
             taggedFile.Tag.Album <- videoData.Album
         else
             let collectionTitle = collectionData |> Option.map _.Title
             match TagDetection.detectAlbum videoData collectionTitle patterns with
             | None -> ()
             | Some album ->
-                printer.Debug $"• Detected album \"%s{album}\""
+                printer.Debug $"• Detected album \"{album}\""
                 taggedFile.Tag.Album <- album
 
         // Composers
         match TagDetection.detectComposers videoData patterns with
         | None -> ()
         | Some composers ->
-            printer.Debug $"• Detected composer(s) \"%s{composers}\""
+            printer.Debug $"• Detected composer(s) \"{composers}\""
             taggedFile.Tag.Composers <- [| composers |]
 
         // Track number
@@ -170,7 +170,7 @@ module Tagger =
 
         try
             taggedFile.Save()
-            printer.Debug $"Wrote tags to \"%s{audioFileName}\"."
+            printer.Debug $"Wrote tags to \"{audioFileName}\"."
         with exn ->
             printer.Error $"Failed to save tags: ${exn.Message}"
 
@@ -200,9 +200,9 @@ module Tagger =
                 try
                     tagSingleFile printer settings videoData audioPath imagePath collectionJson
                 with exn ->
-                    printer.Error $"Error tagging file: %s{exn.Message}"
+                    printer.Error $"Error tagging file: {exn.Message}"
         | Error err ->
-            printer.Error $"Error deserializing video metadata from \"%s{taggingSet.JsonFile}\": {err}"
+            printer.Error $"Error deserializing video metadata from \"{taggingSet.JsonFile}\": {err}"
 
     let run
         (printer: Printer)
@@ -220,4 +220,4 @@ module Tagger =
         for taggingSet in taggingSets do
             processTaggingSet printer settings taggingSet collectionJson embedImages
 
-        Ok $"Tagging done in %s{watch.ElapsedFriendly}."
+        Ok $"Tagging done in {watch.ElapsedFriendly}."

@@ -17,7 +17,7 @@ module ToolSettings =
     let args t       = t.Args
     let argText t    = t.Args |> String.concat " "
     let workingDir t = t.WorkingDir
-    let runSummary t = $"Running %s{toolName t} using `%s{tool t} %s{argText t}`."
+    let runSummary t = $"Running {toolName t} using `{tool t} {argText t}`."
 
     let create tool args workingDir : Result<ToolSettings, string> =
         if String.hasNoText tool then

@@ -10,7 +10,7 @@ module Commands =
     let private toCommand text : string =
         if String.hasNoText text then raise (ArgumentException("Commands cannot be null or white space.", "text"))
         if text.Contains ' '     then raise (ArgumentException("Commands cannot contain white space.", "text"))
-        $"%c{prefix}%s{text}"
+        $"%c{prefix}{text}"
 
     let quitCommands = [ toCommand "quit"; toCommand "q"; toCommand "exit" ]
     let helpCommand = toCommand "help"
@@ -31,9 +31,9 @@ module Commands =
             String.Join(" or ", quietModeToggles), "Toggles quiet mode for the current session only"
             String.Join(" or ", updateDownloader), "Updates the downloader using the command specified in the settings"
             (updateAudioFormatPrefix,
-                  $"Followed by a supported audio format (e.g., %s{updateAudioFormatPrefix}m4a), changes the audio format for the current session only")
+                  $"Followed by a supported audio format (e.g., {updateAudioFormatPrefix}m4a), changes the audio format for the current session only")
             (updateAudioQualityPrefix,
-                  $"Followed by a supported audio quality (e.g., %s{updateAudioQualityPrefix}0), changes the audio quality for the current session only")
+                  $"Followed by a supported audio quality (e.g., {updateAudioQualityPrefix}0), changes the audio quality for the current session only")
             String.Join(" or ", settingsSummary), "See the current settings"
             String.Join(" or ", quitCommands), "Quit this application"
             helpCommand, "See this help message"

@@ -56,13 +56,13 @@ module Orchestrator =
 
             printer.Info <|
                 match counts[Url], counts[Command] with
-                | u, c when u > 0 && c > 0 -> $"Batch of %s{urlSummary} and %s{cmdSummary} entered:"
-                | u, _ when u > 0 ->          $"Batch of %s{urlSummary} entered:"
-                | _, c when c > 0 ->          $"Batch of %s{cmdSummary} entered:"
+                | u, c when u > 0 && c > 0 -> $"Batch of {urlSummary} and {cmdSummary} entered:"
+                | u, _ when u > 0 ->          $"Batch of {urlSummary} entered:"
+                | _, c when c > 0 ->          $"Batch of {cmdSummary} entered:"
                 | _, _ ->                      "No URLs or commands were entered!"
 
             for input in inputs do
-                printer.Info $" • %s{input.Text}"
+                printer.Info $" • {input.Text}"
 
     let processUrl
         (printer: Printer)
@@ -87,10 +87,10 @@ module Orchestrator =
 
             match mediaTypeWithIds url with
             | Error errMsg ->
-                Error (Recoverable $"URL parse error: %s{errMsg}")
+                Error (Recoverable $"URL parse error: {errMsg}")
             | Ok mediaType ->
                 printer.Info(
-                    $"%s{typeName mediaType} URL '%s{url}' detected.",
+                    $"{typeName mediaType} URL '{url}' detected.",
                     PrintOptions.DefaultWithLineBefore)
 
                 history.Append(url, urlInputTime, printer)
@@ -114,15 +114,15 @@ module Orchestrator =
                         then $" (URL %d{urlIndex} of %d{batchSize})"
                         else String.Empty
 
-                    printer.Info $"Processed '%s{url}'%s{groupClause} in %s{jobWatch.ElapsedFriendly}."
+                    printer.Info $"Processed '{url}'{groupClause} in {jobWatch.ElapsedFriendly}."
                     Ok { NextAction = Continue; UpdatedSettings = None }
 
     let summarizeToggle settingName setting : string =
         let state = if setting then "ON" else "OFF"
-        $"%s{settingName} toggled to %s{state} for this session."
+        $"{settingName} toggled to {state} for this session."
 
     let summarizeUpdate settingName setting : string =
-        $"%s{settingName} updated to \"%s{setting}\" for this session."
+        $"{settingName} updated to \"{setting}\" for this session."
 
     let private extractCommandValue (prefix: string) (command: string) : string =
         command.Substring(prefix.Length).Trim()
@@ -168,7 +168,7 @@ module Orchestrator =
             if String.equalIgnoreCase Commands.helpCommand command then
                 for pair in Commands.summary do
                     printer.Info pair.Key
-                    printer.Info $"    %s{pair.Value}"
+                    printer.Info $"    {pair.Value}"
                 Ok { NextAction = Continue; UpdatedSettings = None }
 
             elif checkCommand Commands.quitCommands then
@@ -216,7 +216,7 @@ module Orchestrator =
                     }
                 | _ -> Error rangeMsg
             else
-                Error $"\"%s{command}\" is not a valid command. Enter \"%c{Commands.prefix}help\" to see a list of commands."
+                Error $"\"{command}\" is not a valid command. Enter \"%c{Commands.prefix}help\" to see a list of commands."
 
     /// Processes a single user request, from input to downloading and file post-processing.
     let processBatch

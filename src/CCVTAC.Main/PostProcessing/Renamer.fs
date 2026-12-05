@@ -28,9 +28,9 @@ module Renamer =
 
         let printSummary () =
             let patternDesc = if String.hasText renamePattern.Summary
-                              then $"\"%s{renamePattern.Summary}\""
-                              else $"`%s{renamePattern.RegexPattern}` (no description)"
-            printer.Debug $"> Rename pattern %s{patternDesc} matched (%d{matches.Length}×)."
+                              then $"\"{renamePattern.Summary}\""
+                              else $"`{renamePattern.RegexPattern}` (no description)"
+            printer.Debug $"> Rename pattern {patternDesc} matched (%d{matches.Length}×)."
 
         /// Builds replacement text by substituting %<n>s placeholders with captured regex group values.
         /// Group values are trimmed, and indexing starts from 1 (because group 0 is the full match).
@@ -67,7 +67,7 @@ module Renamer =
         if List.isEmpty audioFiles then
             printer.Warning "No audio files to rename were found."
         else
-            printer.Debug $"""Renaming %s{countFiles' "audio" audioFiles.Length}..."""
+            printer.Debug $"""Renaming {countFiles' "audio" audioFiles.Length}..."""
 
             for audioFile in audioFiles do
                 let newFileName =
@@ -84,9 +84,9 @@ module Renamer =
 
                     File.Move(audioFile.FullName, destinationPath)
 
-                    printer.Debug $"• From: \"%s{audioFile.Name}\""
-                    printer.Debug $"    To: \"%s{newFileName}\""
+                    printer.Debug $"• From: \"{audioFile.Name}\""
+                    printer.Debug $"    To: \"{newFileName}\""
                 with exn ->
-                    printer.Error $"• Error renaming \"%s{audioFile.Name}\": %s{exn.Message}"
+                    printer.Error $"• Error renaming \"{audioFile.Name}\": {exn.Message}"
 
-            printer.Info $"Renaming done in %s{watch.ElapsedFriendly}."
+            printer.Info $"Renaming done in {watch.ElapsedFriendly}."

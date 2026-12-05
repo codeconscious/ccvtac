@@ -4,7 +4,7 @@ open System.Text.RegularExpressions
 
 module InputHelper =
 
-    let prompt = $"Enter one or more YouTube media URLs or commands (or \"%s{Commands.helpCommand}\"):\n▶︎"
+    let prompt = $"Enter one or more YouTube media URLs or commands (or \"{Commands.helpCommand}\"):\n▶︎"
 
     /// A regular expression that detects the beginnings of URLs and application commands within input strings.
     let private userInputRegex = Regex(@"(?:https:|\\)", RegexOptions.Compiled)

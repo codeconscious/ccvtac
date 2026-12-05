@@ -28,7 +28,7 @@ module Detectors =
         | "description" -> metadata.Description
         | _ ->
             // TODO: It would be best to check for invalid entries upon settings deserialization.
-            raise (ArgumentException($"\"{fieldName}\" is an invalid video metadata field name."))
+            raise (ArgumentException $"\"{fieldName}\" is an invalid video metadata field name.")
 
     /// Finds and returns the first instance of text matching a given detection scheme pattern,
     /// parsing to type 'a if necessary.
@@ -78,4 +78,3 @@ module Detectors =
             String.Join(separator, matchedValues)
             |> tryCast<'a>
             |> Option.orElse defaultValue
-

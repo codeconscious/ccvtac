@@ -50,9 +50,9 @@ module Mover =
         for file in audioFiles do
             try
                 File.Move(file.FullName, Path.Combine(moveToDir, file.Name), overwrite)
-                successes.Add $"• Moved \"%s{file.Name}\""
+                successes.Add $"• Moved \"{file.Name}\""
             with exn ->
-                failures.Add $"• Error moving \"%s{file.Name}\": %s{exn.Message}"
+                failures.Add $"• Error moving \"{file.Name}\": {exn.Message}"
 
         {| Successes = successes |> Seq.toList |> List.rev
            Failures  = failures  |> Seq.toList |> List.rev |}
@@ -74,24 +74,24 @@ module Mover =
                 let baseFileName =
                     if String.hasNoText maybeCollectionName
                     then subFolderName
-                    else $"%s{subFolderName} - %s{String.replaceInvalidPathChars None None maybeCollectionName}"
-                let dest = Path.Combine(moveToDir, $"%s{baseFileName.Trim()}.jpg")
+                    else $"{subFolderName} - {String.replaceInvalidPathChars None None maybeCollectionName}"
+                let dest = Path.Combine(moveToDir, $"{baseFileName.Trim()}.jpg")
                 fileInfo.MoveTo(dest, overwrite = overwrite)
                 Ok $"Image file \"{fileInfo.Name}\" was moved."
         with exn ->
-            Error $"Error copying the image file: %s{exn.Message}"
+            Error $"Error copying the image file: {exn.Message}"
 
     let private getParsedVideoJson taggingSet : Result<VideoMetadata, string> =
         try
             let json = File.ReadAllText (jsonFile taggingSet)
             match JsonSerializer.Deserialize<VideoMetadata> json with
-            | Null -> Error $"Deserialized JSON was null for \"%s{jsonFile taggingSet}\""
+            | Null -> Error $"Deserialized JSON was null for \"{jsonFile taggingSet}\""
             | NonNull v -> Ok v
         with
         | :? JsonException as exn ->
-            Error $"Error deserializing JSON from file \"%s{jsonFile taggingSet}\": %s{exn.Message}"
+            Error $"Error deserializing JSON from file \"{jsonFile taggingSet}\": {exn.Message}"
         | exn ->
-            Error $"Error reading JSON file \"%s{jsonFile taggingSet}\": %s{exn.Message}."
+            Error $"Error reading JSON file \"{jsonFile taggingSet}\": {exn.Message}."
 
     let private getSafeSubDirectoryName (collectionData: CollectionMetadata option) taggingSet : string =
         let workingName =
@@ -131,7 +131,7 @@ module Mover =
             | Error err ->
                 printer.Error err
             | Ok dirInfo ->
-                printer.Debug $"Move-to directory \"%s{dirInfo.Name}\" exists."
+                printer.Debug $"Move-to directory \"{dirInfo.Name}\" exists."
 
                 let audioFileNames =
                     workingDirInfo.EnumerateFiles()
@@ -143,19 +143,19 @@ module Mover =
                 else
                     let countAudioFiles = countFiles' "audio"
 
-                    printer.Debug $"Moving %s{countAudioFiles audioFileNames.Length} to \"%s{fullMoveToDir}\"..."
+                    printer.Debug $"Moving {countAudioFiles audioFileNames.Length} to \"{fullMoveToDir}\"..."
 
                     let results = moveAudioFiles audioFileNames fullMoveToDir overwrite
 
-                    printer.Info $"Moved %s{countAudioFiles results.Successes.Length} in %s{watch.ElapsedFriendly}."
+                    printer.Info $"Moved {countAudioFiles results.Successes.Length} in {watch.ElapsedFriendly}."
                     results.Successes |> List.iter printer.Debug
 
                     if List.isNotEmpty results.Failures then
-                        printer.Warning $"However, %s{countAudioFiles results.Failures.Length} could not be moved:"
+                        printer.Warning $"However, {countAudioFiles results.Failures.Length} could not be moved:"
                         results.Failures |> List.iter printer.Error
 
                     moveImageFile collectionName subFolderName workingDirInfo fullMoveToDir
                                   audioFileNames.Length overwrite
                     |> function
                     | Ok msg -> printer.Info msg
-                    | Error err -> printer.Error $"Error moving the image file: %s{err}."
+                    | Error err -> printer.Error $"Error moving the image file: {err}."

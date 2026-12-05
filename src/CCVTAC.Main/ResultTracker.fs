@@ -28,9 +28,9 @@ type ResultTracker(printer: Printer) =
             printer.Debug "No failures in batch."
         else
             let failureSummary = String.plur' "failure" S failures.Count
-            printer.Info $"%s{failureSummary} in this batch:"
+            printer.Info $"{failureSummary} in this batch:"
             for pair in failures do
-                printer.Warning $"- %s{pair.Key}: %s{pair.Value}"
+                printer.Warning $"- {pair.Key}: {pair.Value}"
 
     /// Prints the output for the current application session.
     member _.PrintSessionSummary() : unit =
@@ -38,7 +38,7 @@ type ResultTracker(printer: Printer) =
         let failureSummary = String.plur' "failure" S failures.Count
 
         let options = PrintOptions.DefaultWithLineBefore
-        printer.Info($"Quitting with %s{successSummary} and %s{failureSummary}.", options)
+        printer.Info($"Quitting with {successSummary} and {failureSummary}.", options)
 
         for pair in failures do
-            printer.Warning $"- %s{pair.Key}: %s{pair.Value}"
+            printer.Warning $"- {pair.Key}: {pair.Value}"

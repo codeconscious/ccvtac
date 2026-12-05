@@ -36,7 +36,7 @@ module PostProcessor =
                 let fileName = fileNames.Single()
                 let json = File.ReadAllText fileName
                 match JsonSerializer.Deserialize<CollectionMetadata> json with
-                | Null -> Error $"Deserialized collection metadata for \"%s{fileName}\" was null."
+                | Null -> Error $"Deserialized collection metadata for \"{fileName}\" was null."
                 | NonNull parsedData -> Ok parsedData
         with
         | ex -> Error ex.Message
@@ -47,11 +47,11 @@ module PostProcessor =
             match taggingSets with
             | Ok ts -> Ok ts
             | Error errMsgs ->
-                $"Error(s) creating tagging sets in working directory \"%s{dir}\"" :: errMsgs
+                $"Error(s) creating tagging sets in working directory \"{dir}\"" :: errMsgs
                 |> String.concatNL
                 |> Error
         with exn ->
-            Error $"Error reading working files in \"{dir}\" for tagging set creation: %s{exn.Message}"
+            Error $"Error reading working files in \"{dir}\" for tagging set creation: {exn.Message}"
 
     let run (printer: Printer) settings mediaType : unit =
         let watch = Watch()
@@ -66,7 +66,7 @@ module PostProcessor =
             let collectionJson =
                 match getCollectionJson workingDirectory with
                 | Error e ->
-                    printer.Debug $"No playlist or channel metadata found: %s{e}"
+                    printer.Debug $"No playlist or channel metadata found: {e}"
                     None
                 | Ok cm ->
                     printer.Debug "Found playlist/channel metadata."
@@ -93,6 +93,6 @@ module PostProcessor =
                     | Ok results -> Directories.printDeletionOutcomes printer results
                     | Error e -> printer.Error e
             | Error err ->
-                printer.Error($"Tagging error preventing further post-processing: {err}")
+                printer.Error $"Tagging error preventing further post-processing: {err}"
 
-        printer.Info $"Post-processing done in %s{watch.ElapsedFriendly}."
+        printer.Info $"Post-processing done in {watch.ElapsedFriendly}."

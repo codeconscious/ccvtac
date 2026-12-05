@@ -26,4 +26,3 @@ module Files =
         String.plur' $"{description} file" S
 
     let filterByExt ext files = files |> List.filter (String.endsWith' ext)
-

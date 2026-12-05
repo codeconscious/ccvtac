@@ -23,8 +23,8 @@ type History(filePath: string, displayCount: int) =
             let text = serializedTime + string separator + url + String.nl
 
             match File.appendToFile' this.FileInfo text with
-            | Ok _      -> printer.Debug $"Added \"%s{url}\" to the history log."
-            | Error err -> printer.Error $"Failed to write \"%s{url}\" to the history log at \"{this.FileInfo}\": {err}"
+            | Ok _      -> printer.Debug $"Added \"{url}\" to the history log."
+            | Error err -> printer.Error $"Failed to write \"{url}\" to the history log at \"{this.FileInfo}\": {err}"
         with exn ->
             printer.Error $"Could not append URL(s) to history log: {exn.Message}"
 
@@ -60,4 +60,4 @@ type History(filePath: string, displayCount: int) =
 
             printer.PrintTable table
         with exn ->
-            printer.Error $"Could not display history: %s{exn.Message}"
+            printer.Error $"Could not display history: {exn.Message}"
