@@ -58,34 +58,34 @@ module Mover =
            Failures  = failures  |> Seq.toList |> List.rev |}
 
     let private moveImageFile
-        (maybeCollectionName: string)
+        (collectionName: string)
         (subFolderName: string)
-        (workingDirInfo: DirectoryInfo)
+        (workingDir: DirectoryInfo)
         (moveToDir: string)
         (audioFileCount: int)
         (overwrite: bool)
         : Result<string, string> =
 
         try
-            match getCoverImage workingDirInfo audioFileCount with
+            match getCoverImage workingDir audioFileCount with
             | None ->
                 Ok "No image to move was found."
             | Some file ->
                 let baseFileName =
-                    if String.hasNoText maybeCollectionName
+                    if String.hasNoText collectionName
                     then subFolderName
-                    else $"{subFolderName} - {String.replaceInvalidPathChars None None maybeCollectionName}"
+                    else $"{subFolderName} - {String.replaceInvalidPathChars None None collectionName}"
                 let dest = Path.Combine(moveToDir, $"{baseFileName.Trim()}.jpg")
                 file.MoveTo(dest, overwrite = overwrite)
                 Ok $"Image file \"{file.Name}\" was moved."
         with exn ->
-            Error $"Error copying the image file: {exn.Message}"
+            Error $"Error moving image file: {exn.Message}"
 
     let private getParsedVideoJson taggingSet : Result<VideoMetadata, string> =
         try
             let json = File.ReadAllText (jsonFile taggingSet)
             match JsonSerializer.Deserialize<VideoMetadata> json with
-            | Null -> Error $"Deserialized JSON was null for \"{jsonFile taggingSet}\""
+            | Null      -> Error $"Deserialized JSON was null for \"{jsonFile taggingSet}\""
             | NonNull v -> Ok v
         with
         | :? JsonException as exn ->
@@ -100,7 +100,7 @@ module Mover =
                 metadata.Uploader
             | _ ->
                 match getParsedVideoJson taggingSet with
-                | Ok v -> v.Uploader
+                | Ok v    -> v.Uploader
                 | Error _ -> "COLLECTION_DATA_NOT_FOUND"
 
         let safeName = workingName |> String.replaceInvalidPathChars None None |> _.Trim()
@@ -139,7 +139,7 @@ module Mover =
                     |> List.ofSeq
 
                 if audioFileNames.IsEmpty then
-                    printer.Error "No audio filenames to move were found."
+                    printer.Error "No audio files to move were found."
                 else
                     let countAudioFiles = countFiles' "audio"
 
@@ -157,5 +157,5 @@ module Mover =
                     moveImageFile collectionName subFolderName workingDirInfo fullMoveToDir
                                   audioFileNames.Length overwrite
                     |> function
-                    | Ok msg -> printer.Info msg
-                    | Error err -> printer.Error $"Error moving the image file: {err}."
+                    | Ok message -> printer.Info message
+                    | Error err  -> printer.Error $"Error moving image file: {err}."
