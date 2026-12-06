@@ -70,14 +70,14 @@ module Mover =
             match getCoverImage workingDirInfo audioFileCount with
             | None ->
                 Ok "No image to move was found."
-            | Some fileInfo ->
+            | Some file ->
                 let baseFileName =
                     if String.hasNoText maybeCollectionName
                     then subFolderName
                     else $"{subFolderName} - {String.replaceInvalidPathChars None None maybeCollectionName}"
                 let dest = Path.Combine(moveToDir, $"{baseFileName.Trim()}.jpg")
-                fileInfo.MoveTo(dest, overwrite = overwrite)
-                Ok $"Image file \"{fileInfo.Name}\" was moved."
+                file.MoveTo(dest, overwrite = overwrite)
+                Ok $"Image file \"{file.Name}\" was moved."
         with exn ->
             Error $"Error copying the image file: {exn.Message}"
 

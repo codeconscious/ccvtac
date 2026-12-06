@@ -205,33 +205,33 @@ module Settings =
                 | s -> Ok s
             with e -> Error e.Message
 
-        let read (fileInfo: FileInfo) : Result<UserSettings, string> =
+        let read (file: FileInfo) : Result<UserSettings, string> =
             try
-                fileInfo.FullName
+                file.FullName
                 |> File.ReadAllText
                 |> deserialize<UserSettings>
                 >>= validate
             with
-                | :? FileNotFoundException -> Error $"File \"{fileInfo.FullName}\" was not found."
-                | :? JsonException as e -> Error $"Parse error in \"{fileInfo.FullName}\": {e.Message}"
-                | e -> Error $"Unexpected error reading from \"{fileInfo.FullName}\": {e.Message}"
+                | :? FileNotFoundException -> Error $"File \"{file.FullName}\" was not found."
+                | :? JsonException as e -> Error $"Parse error in \"{file.FullName}\": {e.Message}"
+                | e -> Error $"Unexpected error reading from \"{file.FullName}\": {e.Message}"
 
-        let private writeFile (filePath: FileInfo) settings : Result<string, string> =
+        let private writeFile (file: FileInfo) settings : Result<string, string> =
             let unicodeEncoder = JavaScriptEncoder.Create UnicodeRanges.All
             let writeIndented = true
             let options = JsonSerializerOptions(WriteIndented = writeIndented, Encoder = unicodeEncoder)
 
             try
                 let json = JsonSerializer.Serialize(settings, options)
-                File.WriteAllText(filePath.FullName, json)
-                Ok $"A new settings file was saved to \"{filePath.FullName}\". Please populate it with your desired settings."
+                File.WriteAllText(file.FullName, json)
+                Ok $"A new settings file was saved to \"{file.FullName}\". Please populate it with your desired settings."
             with
-                | :? FileNotFoundException -> Error $"File \"{filePath.FullName}\" was not found."
+                | :? FileNotFoundException -> Error $"File \"{file.FullName}\" was not found."
                 | :? JsonException -> Error "Failure parsing user settings to JSON."
-                | e -> Error $"Unexpected error writing \"{filePath.FullName}\": {e.Message}"
+                | e -> Error $"Unexpected error writing \"{file.FullName}\": {e.Message}"
 
-        let writeDefaultFile (fileInfo: FileInfo) : Result<string, string> =
-            writeFile fileInfo defaultSettings
+        let writeDefaultFile (file: FileInfo) : Result<string, string> =
+            writeFile file defaultSettings
 
     module LiveUpdating =
         open Validation'
