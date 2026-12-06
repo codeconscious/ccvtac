@@ -43,7 +43,7 @@ module Program =
         Console.CancelKeyPress.Add(fun _ ->
             printer.Warning("Quitting by request.", PrintOptions.DefaultWithLineBefore))
 
-    let newSettings (printer: Printer) (file: FileInfo) : int =
+    let writeNewSettingsFile (printer: Printer) (file: FileInfo) : int =
         if file.Exists then
             printer.Error $"The file {file.FullName} already exists and will not be overwritten."
             ExitCodes.ArgError
@@ -58,43 +58,34 @@ module Program =
         |> int
 
     let private run (printer: Printer) (settingsFile: FileInfo) : int =
-        if not settingsFile.Exists then
-            match writeDefaultFile settingsFile with
-            | Ok msg ->
-                printer.Info msg
-                ExitCodes.Success
-            | Error err ->
-                printer.Error err
-                ExitCodes.OpError
-        else
-            match read settingsFile with
-            | Error err ->
-                printer.Error err
-                ExitCodes.ArgError
-            | Ok settings ->
-                printer.Info "Settings loaded OK."
-                printer.PrintTable (toTable settings)
-                printer.ShowDebug(not settings.QuietMode)
+        match read settingsFile with
+        | Error err ->
+            printer.Error err
+            ExitCodes.ArgError
+        | Ok settings ->
+            printer.Info "Settings loaded OK."
+            printer.PrintTable (toTable settings)
+            printer.ShowDebug(not settings.QuietMode)
 
-                registerCancelHandler printer
+            registerCancelHandler printer
 
-                try
-                    match Orchestrator.start printer settings with
-                    | QuitDueToErrors errors ->
-                        match errors with
-                        | []    -> printer.Error  "Quitting due to an unspecified, unrecoverable error."
-                        | [err] -> printer.Error $"Quitting due to an unrecoverable error: {err}"
-                        | errs  -> "Quitting due to unrecoverable errors:" :: errs
-                                   |> List.iter printer.Error
-                        ExitCodes.OpError
-                    | _ -> ExitCodes.Success
-                with exn ->
-                    printer.Critical $"Quitting due to an unexpected, fatal error: {exn.Message}"
-                    printer.WriteException exn
-                    printer.Info "Please help improve this tool by reporting this error \
-                                  with any relevant data (URLs, settings, etc.) at \
-                                  https://github.com/codeconscious/ccvtac/issues."
+            try
+                match Orchestrator.start printer settings with
+                | QuitDueToErrors errors ->
+                    match errors with
+                    | []    -> printer.Error  "Quitting due to an unspecified, unrecoverable error."
+                    | [err] -> printer.Error $"Quitting due to an unrecoverable error: {err}"
+                    | errs  -> List.iter printer.Error <| "Quitting due to unrecoverable errors:" :: errs
                     ExitCodes.OpError
+                | _ ->
+                    ExitCodes.Success
+            with exn ->
+                printer.Critical $"Quitting due to an unexpected, fatal error: {exn.Message}"
+                printer.WriteException exn
+                printer.Info "Please help improve this tool by reporting this error \
+                              with any relevant data (URLs, settings, etc.) at \
+                              https://github.com/codeconscious/ccvtac/issues."
+                ExitCodes.OpError
         |> int
 
     [<EntryPoint>]
@@ -110,6 +101,6 @@ module Program =
             printer.Info Help.helpText
             int ExitCodes.ArgError
         | NewSettings path ->
-            newSettings printer path
+            writeNewSettingsFile printer path
         | Run settingsPath ->
             run printer settingsPath
