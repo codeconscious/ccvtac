@@ -4,39 +4,39 @@ open CCVTAC.Main.Orchestrator
 open CCVTAC.Main.Settings
 open CCVTAC.Main.Settings.Settings
 open Settings.IO
-open CCFSharpUtils.Collections
+open CCFSharpUtils.Text
 open System
 open System.IO
 
 module Program =
 
-    let private helpFlags = [| "-h"; "--help" |]
     let private newsettingsFlags = [| "-n"; "--new-settings" |]
     let private settingsFlags = [| "-s"; "--settings" |]
+    let private helpFlags = [| "-h"; "--help" |]
 
-    type ExitCodes =
-        | Success = 0
+    type private ExitCodes =
+        | Success  = 0
         | ArgError = 1
-        | OpError = 2
+        | OpError  = 2
 
     type private Command =
-        | ShowHelp
-        | NewSettings of settingsPath: FileInfo
         | Run of settingsFile: FileInfo
+        | NewSettings of settingsFile: FileInfo
+        | ShowHelp
         | Invalid of reason: string
 
-    let private parse args =
+    let private parse (args: string array) : Command =
+        let (|Flag|_|) (flags: string[]) (value: string) =
+            if flags |> Array.exists (fun f -> String.equalIgnoreCase f value)
+            then Some ()
+            else None
+
         match args with
-        | [| flag |] when Array.containsIgnoreCase flag helpFlags ->
-            ShowHelp
-        | [| flag; path |] when Array.containsIgnoreCase flag settingsFlags ->
-            Run (FileInfo path)
-        | [| flag; path |] when Array.containsIgnoreCase flag newsettingsFlags ->
-            NewSettings (FileInfo path)
-        | [| flag; _ |] ->
-            Invalid $"Unrecognized flag '{flag}'."
-        | _ ->
-            Invalid "Invalid input."
+        | [| Flag settingsFlags; path |]       -> Run (FileInfo path)
+        | [| Flag newsettingsFlags; path |]    -> NewSettings (FileInfo path)
+        | [| Flag helpFlags |]                 -> ShowHelp
+        | [| flag; _ |]                        -> Invalid $"Unrecognized flag '{flag}'."
+        | _                                    -> ShowHelp
 
     let private registerCancelHandler (printer: Printer) : unit =
         // Exits with error code 130, meaning termination by SIGINT (Ctrl‑C).
