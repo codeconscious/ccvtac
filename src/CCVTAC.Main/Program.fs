@@ -36,7 +36,7 @@ module Program =
         | [| flag; _ |] ->
             Invalid $"Unrecognized flag '{flag}'."
         | _ ->
-            ShowHelp
+            Invalid "Invalid input."
 
     let private registerCancelHandler (printer: Printer) : unit =
         // Exits with error code 130, meaning termination by SIGINT (Ctrl‑C).
