@@ -202,13 +202,12 @@ module Settings =
             try
                 match JsonSerializer.Deserialize<'a>(json, options) with
                 | null -> Error "Could not deserialize the settings JSON"
-                | s -> Ok s
-            with e -> Error e.Message
+                | deserializedData -> Ok deserializedData
+            with exn -> Error exn.Message
 
         let read (file: FileInfo) : Result<UserSettings, string> =
             try
-                file.FullName
-                |> File.ReadAllText
+                File.ReadAllText file.FullName
                 |> deserialize<UserSettings>
                 >>= validate
             with
