@@ -44,7 +44,7 @@ By default, the application will look for a file named `settings.json` in its di
 > [!NOTE]
 > The `--` is necessary to indicate that the command and arguments are for this program and not for `dotnet`.
 
-If your `settings.json` file does not exist, a default one will be created. At minimum, you will need to enter (1) an existing directory for temporary working files, (2) an existing directory to which the final audio files should be moved, and (3) a path to your history file. The other settings have sensible defaults. Some settings require familiarity with regular expressions (regex).
+To create a new settings file, pass the `-n` or `--new-settings` option along with the file path that you wish to use. No file can already exist at the specified path. At minimum, you will need to enter (1) an existing directory for temporary working files, (2) an existing directory to which the final audio files should be moved, and (3) a path to your history file. The other settings have sensible defaults. Some settings require familiarity with regular expressions (regex).
 
 <details>
   <summary>Expand this to see a sample settings file.</summary>
@@ -106,10 +106,10 @@ The sample below contains explanations and some example values as well.
   // The full path or else (if the program name is available in your terminal) name
   // of yt-dlp on your system.
   "downloaderCommand": "yt-dlp",
-  
+
   // The full command you use to update your local yt-dlp installation.
   // This is a sample entry.
-  "downloaderUpdateCommand": "pip install --upgrade yt-dlp", 
+  "downloaderUpdateCommand": "pip install --upgrade yt-dlp",
 
   // Arbitrary yt-dlp options to be included in all yt-dlp commands.
   // Use with caution, as some options could disrupt operation of this program.

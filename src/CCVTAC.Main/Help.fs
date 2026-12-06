@@ -27,16 +27,18 @@ module Help =
         A valid settings file is mandatory to use this application.
 
         The application will look for a file named `settings.json` in its directory.
-        However, you can manually specify an existing file path using the `-s`
+        However, you can also manually specify an existing file path using the `-s`
         option, such as `dotnet run -- -s <PATH_TO_YOUR_FILE>`.
 
             Note: The `--` is necessary to indicate that the command and arguments are
                   for this program and not for `dotnet`.
 
-        If your `settings.json` file does not exist, a default file will be created.
+        To create a new settings file, pass the `-n` or `--new-settings` option along with
+        the file path that you wish to use. No file can already exist at the specified path.
         At minimum, you must enter (1) an existing directory for temporary working files,
         (2) an existing directory to which the final audio files should be moved, and
         (3) a path to your history file. The other settings have sensible defaults.
+        Some settings require familiarity with regular expressions (regex).
 
         See the README file on the GitHub repo for more about settings.
 

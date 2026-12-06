@@ -11,6 +11,7 @@ open System.IO
 module Program =
 
     let private helpFlags = [| "-h"; "--help" |]
+    let private newsettingsFlags = [| "-n"; "--new-settings" |]
     let private settingsFlags = [| "-s"; "--settings" |]
 
     type ExitCodes =
@@ -20,13 +21,18 @@ module Program =
 
     type private Command =
         | ShowHelp
+        | NewSettings of settingsPath: FileInfo
         | Run of settingsFile: FileInfo
         | Invalid of reason: string
 
     let private parse args =
         match args with
+        | [| flag |] when Array.containsIgnoreCase flag helpFlags ->
+            ShowHelp
         | [| flag; path |] when Array.containsIgnoreCase flag settingsFlags ->
             Run (FileInfo path)
+        | [| flag; path |] when Array.containsIgnoreCase flag newsettingsFlags ->
+            NewSettings (FileInfo path)
         | [| flag; _ |] ->
             Invalid $"Unrecognized flag '{flag}'."
         | _ ->
@@ -36,6 +42,20 @@ module Program =
         // Exits with error code 130, meaning termination by SIGINT (Ctrl‑C).
         Console.CancelKeyPress.Add(fun _ ->
             printer.Warning("Quitting by request.", PrintOptions.DefaultWithLineBefore))
+
+    let newSettings (printer: Printer) (file: FileInfo) : int =
+        if file.Exists then
+            printer.Error $"The file {file.FullName} already exists and will not be overwritten."
+            ExitCodes.ArgError
+        else
+            match writeDefaultFile file with
+            | Ok message ->
+                printer.Info message
+                ExitCodes.Success
+            | Error errText ->
+                printer.Error errText
+                ExitCodes.OpError
+        |> int
 
     let private run (printer: Printer) (settingsFile: FileInfo) : int =
         if not settingsFile.Exists then
@@ -89,5 +109,7 @@ module Program =
             printer.Error reason
             printer.Info Help.helpText
             int ExitCodes.ArgError
+        | NewSettings path ->
+            newSettings printer path
         | Run settingsPath ->
             run printer settingsPath
