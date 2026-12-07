@@ -1,6 +1,7 @@
 namespace CCVTAC.Main.PostProcessing.Tagging
 
 open CCVTAC.Main.IoUtilities
+open CCFSharpUtils
 open CCFSharpUtils.Collections
 open CCFSharpUtils.Text
 open FSharpPlus
@@ -87,14 +88,9 @@ module TaggingSet =
             let errors =
                 results
                 |> List.collect (function
-                    | Failure errs -> NonEmptyList.toList errs
-                    | Success _    -> [])
+                    | Success _    -> []
+                    | Failure errs -> NonEmptyList.toList errs)
 
-            if List.isEmpty errors then
-                results
-                |> List.choose (function
-                    | Success taggingSet -> Some taggingSet
-                    | Failure _ -> None)
-                |> Ok
-            else
-                Error errors
+            if List.isEmpty errors
+            then Ok (List.choose Validation.toOption results)
+            else Error errors
