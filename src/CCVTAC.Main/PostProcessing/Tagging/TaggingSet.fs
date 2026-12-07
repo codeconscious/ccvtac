@@ -38,7 +38,6 @@ module TaggingSet =
           ImageFile  = i }
 
     let private createValidated (videoId, fileNames) : Validation<string NonEmptyList, TaggingSet> =
-
 #nowarn FS3261 // For IDEs only, which emit a null warning in createValidated, though compilation itself is fine.
         let hasSupportedAudioExt (fileName: string) =
             match Path.GetExtension fileName with
@@ -79,8 +78,8 @@ module TaggingSet =
 
             let results =
                 filePaths
-                |> List.ofSeq
-                |> List.choose relevantFileInfo
+                |> Seq.choose relevantFileInfo
+                |> Seq.toList
                 |> List.groupBy _.VideoId
                 |> List.map (fun (videoId, infos) ->
                     createValidated (videoId, infos |> List.map _.FileName))
