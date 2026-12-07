@@ -91,6 +91,10 @@ module TaggingSet =
                     | Success _    -> [])
 
             if List.isEmpty errors then
-                Ok (results |> List.choose (function Success ts -> Some ts | Failure _ -> None))
+                results
+                |> List.choose (function
+                    | Success taggingSet -> Some taggingSet
+                    | Failure _ -> None)
+                |> Ok
             else
                 Error errors
