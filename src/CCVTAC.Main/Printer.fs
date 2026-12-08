@@ -1,9 +1,7 @@
 namespace CCVTAC.Main
 
-open CCFSharpUtils
 open CCFSharpUtils.Text
 open System
-open System.Linq
 open Spectre.Console
 open FSharpPlus
 
@@ -77,13 +75,12 @@ type Printer(showDebug: bool) =
                 .AddChoices(choices))
 
     let print logLevel message maybePrintOptions : unit =
-        if logLevel > minimumLogLevel then
-            ()
-        else
+        if String.hasNoText message then
+            raise (ArgumentException(nameof message, "Message cannot be empty."))
+
+        if logLevel <= minimumLogLevel then
             let printOptions = maybePrintOptions |> option id PrintOptions.Default
 
-            if String.hasNoText message then
-                raise (ArgumentException(nameof(message), "Message cannot be empty."))
 
             printEmptyLines printOptions.LinesBefore
 
