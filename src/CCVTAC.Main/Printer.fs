@@ -5,7 +5,7 @@ open CCFSharpUtils.Text
 open Spectre.Console
 open FSharpPlus
 
-type private Level =
+type private LogLevel =
     | Critical = 4
     | Error    = 3
     | Warning  = 2
@@ -32,16 +32,16 @@ type PrintOptions =
 
 type Printer(showDebug: bool) =
 
-    let colorMap: Map<Level, Colors> =
-        [ (Level.Critical, { Foreground = Some "white"  ; Background = Some "red3" ; Bold = true  })
-          (Level.Error,    { Foreground = Some "red"    ; Background = None        ; Bold = false })
-          (Level.Warning,  { Foreground = Some "yellow" ; Background = None        ; Bold = false })
-          (Level.Info,     { Foreground = None          ; Background = None        ; Bold = false })
-          (Level.Debug,    { Foreground = Some "grey70" ; Background = None        ; Bold = false }) ]
+    let colorMap: Map<LogLevel, Colors> =
+        [ (LogLevel.Critical, { Foreground = Some "white"  ; Background = Some "red3" ; Bold = true  })
+          (LogLevel.Error,    { Foreground = Some "red"    ; Background = None        ; Bold = false })
+          (LogLevel.Warning,  { Foreground = Some "yellow" ; Background = None        ; Bold = false })
+          (LogLevel.Info,     { Foreground = None          ; Background = None        ; Bold = false })
+          (LogLevel.Debug,    { Foreground = Some "grey70" ; Background = None        ; Bold = false }) ]
         |> Map.ofList
 
     let mutable minimumLogLevel =
-        if showDebug then Level.Debug else Level.Info
+        if showDebug then LogLevel.Debug else LogLevel.Info
 
     let printEmptyLines (count: byte) : unit =
         for _ in 1 .. int count do
@@ -98,34 +98,34 @@ type Printer(showDebug: bool) =
 
     /// Toggle showing or hiding debug messages.
     member this.ShowDebug(shouldEnable) =
-        minimumLogLevel <- if shouldEnable then Level.Debug else Level.Info
+        minimumLogLevel <- if shouldEnable then LogLevel.Debug else LogLevel.Info
 
     member this.PrintTable(table: Table) =
         AnsiConsole.Write table
 
     member this.Critical(message) =
-        print Level.Critical message None
+        print LogLevel.Critical message None
 
     member this.Error(message) =
-        print Level.Error message None
+        print LogLevel.Error message None
 
     member this.Error(message, options) =
-        print Level.Error message (Some options)
+        print LogLevel.Error message (Some options)
 
     member this.Warning(message) =
-        print Level.Warning message None
+        print LogLevel.Warning message None
 
     member this.Warning(message, options) =
-        print Level.Warning message (Some options)
+        print LogLevel.Warning message (Some options)
 
     member this.Info(message) =
-        print Level.Info message None
+        print LogLevel.Info message None
 
     member this.Info(message, options) =
-        print Level.Info message (Some options)
+        print LogLevel.Info message (Some options)
 
     member this.Debug(message) =
-        print Level.Debug message None
+        print LogLevel.Debug message None
 
     member this.EmptyLine() =
         printEmptyLines 1uy
