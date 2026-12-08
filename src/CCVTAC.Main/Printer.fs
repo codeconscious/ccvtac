@@ -1,16 +1,16 @@
 namespace CCVTAC.Main
 
-open CCFSharpUtils.Text
 open System
+open CCFSharpUtils.Text
 open Spectre.Console
 open FSharpPlus
 
 type private Level =
-    | Critical = 0
-    | Error    = 1
+    | Critical = 4
+    | Error    = 3
     | Warning  = 2
-    | Info     = 3
-    | Debug    = 4
+    | Info     = 1
+    | Debug    = 0
 
 type private Colors =
     { Foreground: string option
@@ -78,16 +78,17 @@ type Printer(showDebug: bool) =
         if String.hasNoText message then
             raise (ArgumentException(nameof message, "Message cannot be empty."))
 
-        if logLevel <= minimumLogLevel then
+        if logLevel >= minimumLogLevel then
             let printOptions = maybePrintOptions |> option id PrintOptions.Default
-
 
             printEmptyLines printOptions.LinesBefore
 
             let escapedMessage = escapeText message
 
             if printOptions.ProcessMarkup then
-                escapedMessage |> addMarkup colorMap[logLevel] |> AnsiConsole.Markup
+                escapedMessage
+                |> addMarkup colorMap[logLevel]
+                |> AnsiConsole.Markup
             else
                 // AnsiConsole.Write uses format strings internally; escapedMessage already duplicates braces.
                 AnsiConsole.Write escapedMessage
