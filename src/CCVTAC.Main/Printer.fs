@@ -45,15 +45,9 @@ type Printer(showDebug: bool) =
     let mutable minimumLogLevel =
         if showDebug then Level.Debug else Level.Info
 
-    let printEmptyLines count : unit =
-        if Num.isPos count
-        then
-            let repeats = int count - 1
-            if repeats < 1
-            then AnsiConsole.WriteLine()
-            else Enumerable.Repeat(String.nl, repeats)
-                 |> String.Concat
-                 |> AnsiConsole.WriteLine
+    let printEmptyLines (count: byte) : unit =
+        for _ in 1 .. int count do
+            AnsiConsole.WriteLine()
 
     /// Escape text so Spectre.Console markup and format strings are safe.
     let escapeText (text: string) : string =
@@ -77,7 +71,10 @@ type Printer(showDebug: bool) =
             $"[{markUp}]{message}[/]"
 
     let ask title (choices: string list) : string =
-        AnsiConsole.Prompt(SelectionPrompt<string>().Title(title).AddChoices(choices))
+        AnsiConsole.Prompt(
+            SelectionPrompt<string>()
+                .Title(title)
+                .AddChoices(choices))
 
     let print logLevel message maybePrintOptions : unit =
         if logLevel > minimumLogLevel then
