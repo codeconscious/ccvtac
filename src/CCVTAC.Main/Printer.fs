@@ -9,10 +9,10 @@ open FSharpPlus
 
 type private Level =
     | Critical = 0
-    | Error = 1
-    | Warning = 2
-    | Info = 3
-    | Debug = 4
+    | Error    = 1
+    | Warning  = 2
+    | Info     = 3
+    | Debug    = 4
 
 type private Colors =
     { Foreground: string option
