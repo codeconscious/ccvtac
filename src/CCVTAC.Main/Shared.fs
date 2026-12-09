@@ -6,12 +6,12 @@ open Spectre.Console
 [<AutoOpen>]
 module Shared =
 
-    type ConfirmationAnswer =
+    type ConfirmationChoice =
         | Proceed
         | Decline
 
     type OutcomeCounts = { Successes: string list
-                           Failures: string list }
+                           Failures:  string list }
 
     let sleep workingMsgFn doneMsgFn seconds : string =
         let rec loop remaining (ctx: StatusContext) =
