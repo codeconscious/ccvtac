@@ -344,10 +344,7 @@ module Orchestrator =
     let start printer settings : NextAction =
         match isWorkingDirReady printer settings.WorkingDirectory with
         | Error error ->
-            QuitDueToErrors [
-                error
-                "Cannot continue until the working directory is emptied. Quitting..."
-            ]
+            QuitDueToErrors [ error; "Cannot continue until the working directory is emptied. Quitting..." ]
         | Ok () ->
             let results = ResultTracker printer
             let history = History(settings.HistoryFile, settings.HistoryDisplayCount)
@@ -361,14 +358,15 @@ module Orchestrator =
                 | splitInputs ->
                     let categorizedInputs = categorizeInputs splitInputs
                     let categoryCounts = countCategories categorizedInputs
+
                     summarizeInput printer categorizedInputs categoryCounts
 
                     let batchResult = processBatch printer categorizedInputs categoryCounts settings results history
-
                     let nextSettings = defaultArg batchResult.UpdatedSettings settings
 
                     match batchResult.NextAction with
-                    | Continue -> repl nextSettings
+                    | Continue ->
+                        repl nextSettings
                     | action ->
                         results.PrintSessionSummary()
                         action
