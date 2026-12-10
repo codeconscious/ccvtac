@@ -12,6 +12,8 @@ open CCFSharpUtils.Text
 
 module Settings =
 
+    let audioQualityLimit = 10uy
+
     type RenamePattern = {
         [<JsonPropertyName("regex")>]           RegexPattern: string
         [<JsonPropertyName("replacePattern")>]  ReplaceWithPattern: string
@@ -164,7 +166,7 @@ module Settings =
                     and! () = validateMoveToDir settings.MoveToDirectory
                     and! () =
                         check
-                            (settings.AudioQuality > 10uy)
+                            (settings.AudioQuality > audioQualityLimit)
                             "Audio quality must be in the range 10 (lowest) and 0 (highest)."
                     and! () =
                         let nf = settings.NormalizationForm

@@ -5,6 +5,7 @@ open CCVTAC.Main.Downloading.Downloading
 open CCVTAC.Main.InputHelper
 open CCVTAC.Main.IoUtilities
 open CCVTAC.Main.PostProcessing
+open CCVTAC.Main.Settings
 open CCVTAC.Main.Settings.Settings
 open CCVTAC.Main.Settings.Settings.LiveUpdating
 open CCFSharpUtils.Collections
@@ -204,11 +205,10 @@ module Orchestrator =
 
             elif command |> String.startsWith' Commands.updateAudioQualityPrefix then
                 let inputQuality = extractCommandValue Commands.updateAudioQualityPrefix command
-                let limit = 10uy
-                let rangeMsg = $"Audio quality must be a number between %d{limit} (lowest) and 0 (highest)."
+                let rangeMsg = $"Audio quality must be a number between %d{audioQualityLimit} (lowest) and 0 (highest)."
 
                 match Byte.TryParse(inputQuality, NumberStyles.None, CultureInfo.InvariantCulture) with
-                | true, quality when quality <= limit ->
+                | true, quality when quality <= audioQualityLimit ->
                     monad {
                         let! newSettings = updateAudioQuality settings quality
                         printer.Info <| summarizeUpdate "Audio Quality" (newSettings.AudioQuality.ToString())
