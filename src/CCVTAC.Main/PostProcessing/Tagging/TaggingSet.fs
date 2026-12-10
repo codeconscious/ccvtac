@@ -1,6 +1,6 @@
 namespace CCVTAC.Main.PostProcessing.Tagging
 
-open CCVTAC.Main.IoUtilities
+open CCVTAC.Main.IoUtilities.Files
 open CCFSharpUtils
 open CCFSharpUtils.Collections
 open CCFSharpUtils.Text
@@ -18,6 +18,7 @@ type TaggingSet =
           ImageFile:  string }
 
 module TaggingSet =
+
     // Accessors
     let videoId t    = t.VideoId
     let audioFiles t = t.AudioFiles
@@ -41,16 +42,13 @@ module TaggingSet =
 #nowarn FS3261 // For IDEs only, which emit a null warning in createValidated, though compilation itself is fine.
         let hasSupportedAudioExt (fileName: string) =
             match Path.GetExtension fileName with
-            | ext when String.hasText ext ->
-                Files.audioFileExts |> List.containsIgnoreCase ext
-            | _ ->
-                false
+            | ext when String.hasText ext -> List.containsIgnoreCase ext audioFileExts
+            | _ -> false
 #warnon FS3261
 
         let audioFiles = fileNames |> List.filter hasSupportedAudioExt
-        let jsonFiles  = fileNames |> Files.filterByExt Files.jsonFileExt
-        let imageFiles = Files.imageFileExts
-                         |> List.collect (fun ext -> fileNames |> Files.filterByExt ext)
+        let jsonFiles  = fileNames |> filterByExt jsonFileExt
+        let imageFiles = imageFileExts |> List.collect (fun ext -> filterByExt ext fileNames)
 
         applicative {
             let! a = List.ensureNotEmptyV audioFiles
