@@ -42,7 +42,7 @@ module TaggingSet =
 #nowarn FS3261 // For IDEs only, which emit a null warning in createValidated, though compilation itself is fine.
         let hasSupportedAudioExt (fileName: string) =
             match Path.GetExtension fileName with
-            | ext when String.hasText ext -> List.containsIgnoreCase ext audioFileExts
+            | ext when String.hasText ext -> List.contains' ext audioFileExts
             | _ -> false
 #warnon FS3261
 

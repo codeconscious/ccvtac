@@ -170,7 +170,7 @@ module Settings =
                         let nf = settings.NormalizationForm
                         let supported = comma化 supportedNormalizationForms
                         check
-                            (not (List.containsIgnoreCase nf supportedNormalizationForms))
+                            (not <| List.contains' nf supportedNormalizationForms)
                             $""""{nf}" is an invalid Unicode normalization form. Supported forms: {supported}."""
                     and! () =
                         let formats = settings.AudioFormats

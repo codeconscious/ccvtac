@@ -19,7 +19,7 @@ module Directories =
     /// Counts the number of audio files in a directory.
     let audioFileCount includedExtensions dirName =
         DirectoryInfo(dirName).EnumerateFiles()
-        |> Seq.filter (fun f -> List.containsIgnoreCase f.Extension includedExtensions)
+        |> Seq.filter (fun f -> List.contains' f.Extension includedExtensions)
         |> Seq.length
 
     /// Returns the filenames in a given directory, optionally ignoring specific filenames.

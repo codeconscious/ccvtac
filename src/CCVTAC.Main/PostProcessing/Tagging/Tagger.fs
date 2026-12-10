@@ -62,7 +62,7 @@ module Tagger =
                 printer.Error $"Error writing image to the audio file: {exn.Message}"
 
     let private releaseYear userSettings videoMetadata : uint32 option =
-        if userSettings.IgnoreUploadYearUploaders |> List.containsIgnoreCase videoMetadata.Uploader then
+        if userSettings.IgnoreUploadYearUploaders |> List.contains' videoMetadata.Uploader then
             None
         elif videoMetadata.UploadDate.Length <> 4 then
             None

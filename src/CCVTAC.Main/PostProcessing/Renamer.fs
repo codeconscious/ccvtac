@@ -61,7 +61,7 @@ module Renamer =
 
         let audioFiles =
             workingDirInfo.EnumerateFiles()
-            |> Seq.filter (fun f -> List.containsIgnoreCase f.Extension audioFileExts)
+            |> Seq.filter (fun f -> List.contains' f.Extension audioFileExts)
             |> List.ofSeq
 
         if List.isEmpty audioFiles then

@@ -135,7 +135,7 @@ module Mover =
 
                 let audioFileNames =
                     workingDirInfo.EnumerateFiles()
-                    |> Seq.filter (fun f -> List.containsIgnoreCase f.Extension Files.audioFileExts)
+                    |> Seq.filter (fun f -> List.contains' f.Extension Files.audioFileExts)
                     |> List.ofSeq
 
                 if audioFileNames.IsEmpty then
