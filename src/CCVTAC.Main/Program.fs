@@ -27,7 +27,7 @@ module Program =
 
     let private parse (args: string array) : Command =
         let (|Flag|_|) (flags: string[]) (value: string) =
-            if flags |> Array.exists (fun f -> String.equalIgnoreCase f value)
+            if flags |> Array.exists (fun f -> String.equals' f value)
             then Some ()
             else None
 

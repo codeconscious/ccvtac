@@ -5,7 +5,6 @@ open CCVTAC.Main.Downloading.Downloading
 open CCVTAC.Main.InputHelper
 open CCVTAC.Main.IoUtilities
 open CCVTAC.Main.PostProcessing
-open CCVTAC.Main.Settings
 open CCVTAC.Main.Settings.Settings
 open CCVTAC.Main.Settings.Settings.LiveUpdating
 open CCFSharpUtils.Collections
@@ -166,7 +165,7 @@ module Orchestrator =
             Ok { NextAction = Continue; UpdatedSettings = Some newSettings }
 
         | None ->
-            if String.equalIgnoreCase Commands.helpCommand command then
+            if String.equals' Commands.helpCommand command then
                 for pair in Commands.summary do
                     printer.Info pair.Key
                     printer.Info $"    {pair.Value}"
