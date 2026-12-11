@@ -33,12 +33,13 @@ type PrintOptions =
 type Printer(showDebug: bool) =
 
     let colorMap: Map<LogLevel, Colors> =
-        [ (LogLevel.Critical, { Foreground = Some "white"  ; Background = Some "red3" ; Bold = true  })
-          (LogLevel.Error,    { Foreground = Some "red"    ; Background = None        ; Bold = false })
-          (LogLevel.Warning,  { Foreground = Some "yellow" ; Background = None        ; Bold = false })
-          (LogLevel.Info,     { Foreground = None          ; Background = None        ; Bold = false })
-          (LogLevel.Debug,    { Foreground = Some "grey70" ; Background = None        ; Bold = false }) ]
-        |> Map.ofList
+        Map.ofList <|
+            [ LogLevel.Critical, { Foreground = Some "white"  ; Background = Some "red3" ; Bold = true  }
+              LogLevel.Error,    { Foreground = Some "red"    ; Background = None        ; Bold = false }
+              LogLevel.Warning,  { Foreground = Some "yellow" ; Background = None        ; Bold = false }
+              LogLevel.Info,     { Foreground = None          ; Background = None        ; Bold = false }
+              LogLevel.Debug,    { Foreground = Some "grey70" ; Background = None        ; Bold = false } ]
+
 
     let mutable minimumLogLevel =
         if showDebug then LogLevel.Debug else LogLevel.Info
