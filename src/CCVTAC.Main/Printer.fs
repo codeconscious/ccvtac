@@ -30,6 +30,9 @@ type PrintOptions =
     static member DefaultWithLineBefore =
         { PrintOptions.Default with LinesBefore = 1uy }
 
+type EscapedText = EscapedText of string
+type MarkedUpText = MarkedUpText of string
+
 type Printer(showDebug: bool) =
 
     let colorMap: Map<LogLevel, Colors> =
@@ -49,25 +52,26 @@ type Printer(showDebug: bool) =
             AnsiConsole.WriteLine()
 
     /// Escape text so Spectre.Console markup and format strings are safe.
-    let escapeText (text: string) : string =
-        text.Replace("{", "{{")
-            .Replace("}", "}}")
-            .Replace("[", "[[")
-            .Replace("]", "]]")
+    let escapeText (text: string) : EscapedText =
+        EscapedText <|
+            text.Replace("{", "{{")
+                .Replace("}", "}}")
+                .Replace("[", "[[")
+                .Replace("]", "]]")
 
-    let addMarkup colors message : string =
+    let addMarkup colors (EscapedText escapedText) : MarkedUpText =
         match colors.Foreground,
               colors.Background,
               colors.Bold
         with
         | None, None, false ->
-            message
+            MarkedUpText escapedText
         | fg, bg, bold ->
             let boldPart = if bold then "bold " else String.Empty
             let fgPart = defaultArg fg "default"
             let bgPart = match bg with Some b -> $" on {b}" | None -> String.Empty
             let markUp = $"{boldPart}{fgPart}{bgPart}"
-            $"[{markUp}]{message}[/]"
+            MarkedUpText $"[{markUp}]{escapedText}[/]"
 
     let ask title (choices: string list) : string =
         AnsiConsole.Prompt(
@@ -87,12 +91,12 @@ type Printer(showDebug: bool) =
             let escapedMessage = escapeText message
 
             if printOptions.ProcessMarkup then
-                escapedMessage
-                |> addMarkup colorMap[logLevel]
-                |> AnsiConsole.Markup
+                let (MarkedUpText markup) = addMarkup colorMap[logLevel] escapedMessage
+                AnsiConsole.Markup markup
             else
                 // AnsiConsole.Write uses format strings internally; escapedMessage already duplicates braces.
-                AnsiConsole.Write escapedMessage
+                let (EscapedText text) = escapedMessage
+                AnsiConsole.Write text
 
             if printOptions.AppendLineBreak then
                 AnsiConsole.WriteLine()
