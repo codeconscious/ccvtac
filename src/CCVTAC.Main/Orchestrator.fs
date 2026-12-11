@@ -91,7 +91,9 @@ module Orchestrator =
             | Ok mediaType ->
                 printer.Info(
                     $"{typeName mediaType} URL '{url}' detected.",
-                    PrintOptions.DefaultWithLineBefore)
+                    if batchSize > 1
+                        then PrintOptions.Default
+                        else PrintOptions.DefaultWithLineBefore)
 
                 history.Append(url, urlInputTime, printer)
 
