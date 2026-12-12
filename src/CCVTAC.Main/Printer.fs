@@ -1,6 +1,7 @@
 namespace CCVTAC.Main
 
 open System
+open CCFSharpUtils.Collections
 open CCFSharpUtils.Text
 open Spectre.Console
 open FSharpPlus
@@ -12,7 +13,7 @@ type private LogLevel =
     | Info     = 1
     | Debug    = 0
 
-type private Colors =
+type private Style =
     { Foreground: string option
       Background: string option
       Bold: bool }
@@ -31,18 +32,19 @@ type PrintOptions =
         { PrintOptions.Default with LinesBefore = 1uy }
 
 type EscapedText = EscapedText of string
+
 type MarkedUpText = MarkedUpText of string
 
 type Printer(showDebug: bool) =
+    let defaultStyle = { Foreground = None; Background = None; Bold = false }
 
-    let colorMap: Map<LogLevel, Colors> =
+    let styleMap: Map<LogLevel, Style> =
         Map.ofList <|
-            [ LogLevel.Critical, { Foreground = Some "white"  ; Background = Some "red3" ; Bold = true  }
-              LogLevel.Error,    { Foreground = Some "red"    ; Background = None        ; Bold = false }
-              LogLevel.Warning,  { Foreground = Some "yellow" ; Background = None        ; Bold = false }
-              LogLevel.Info,     { Foreground = None          ; Background = None        ; Bold = false }
-              LogLevel.Debug,    { Foreground = Some "grey70" ; Background = None        ; Bold = false } ]
-
+            [ LogLevel.Critical, { Foreground = Some "white"; Background = Some "red3"; Bold = true  }
+              LogLevel.Error,    { defaultStyle with Foreground = Some "red" }
+              LogLevel.Warning,  { defaultStyle with Foreground = Some "yellow" }
+              LogLevel.Info, defaultStyle
+              LogLevel.Debug,    { defaultStyle with Foreground = Some "grey70" } ]
 
     let mutable minimumLogLevel =
         if showDebug then LogLevel.Debug else LogLevel.Info
@@ -52,18 +54,11 @@ type Printer(showDebug: bool) =
             AnsiConsole.WriteLine()
 
     /// Escape text so Spectre.Console markup and format strings are safe.
-    let escapeText (text: string) : EscapedText =
-        EscapedText <|
-            text.Replace("{", "{{")
-                .Replace("}", "}}")
-                .Replace("[", "[[")
-                .Replace("]", "]]")
+    let escapeText text : EscapedText =
+        EscapedText <| Markup.Escape text
 
-    let addMarkup colors (EscapedText escapedText) : MarkedUpText =
-        match colors.Foreground,
-              colors.Background,
-              colors.Bold
-        with
+    let markUpText style (EscapedText escapedText) : MarkedUpText =
+        match style.Foreground, style.Background, style.Bold with
         | None, None, false ->
             MarkedUpText escapedText
         | fg, bg, bold ->
@@ -73,33 +68,32 @@ type Printer(showDebug: bool) =
             let markUp = $"{boldPart}{fgPart}{bgPart}"
             MarkedUpText $"[{markUp}]{escapedText}[/]"
 
-    let ask title (choices: string list) : string =
-        AnsiConsole.Prompt(
-            SelectionPrompt<string>()
-                .Title(title)
-                .AddChoices(choices))
+    let processText style = escapeText >> markUpText style
 
-    let print logLevel message maybePrintOptions : unit =
-        if String.hasNoText message then
-            raise (ArgumentException(nameof message, "Message cannot be empty."))
+    let print logLevel maybePrintOptions text : unit =
+        if String.hasNoText text then
+            raise (ArgumentException(nameof text, "Message cannot be empty."))
 
         if logLevel >= minimumLogLevel then
             let printOptions = maybePrintOptions |> option id PrintOptions.Default
-
             printEmptyLines printOptions.LinesBefore
 
-            let escapedMessage = escapeText message
-
             if printOptions.ProcessMarkup then
-                let (MarkedUpText markup) = addMarkup colorMap[logLevel] escapedMessage
-                AnsiConsole.Markup markup
+                let (MarkedUpText markedUpText) =
+                    let style = styleMap |> Map.tryFindElse logLevel defaultStyle
+                    processText style text
+                AnsiConsole.Markup markedUpText
             else
-                // AnsiConsole.Write uses format strings internally; escapedMessage already duplicates braces.
-                let (EscapedText text) = escapedMessage
-                AnsiConsole.Write text
+                AnsiConsole.Write(Spectre.Console.Text(text))
 
             if printOptions.AppendLineBreak then
                 AnsiConsole.WriteLine()
+
+    let ask title (choices: string list) : string =
+        AnsiConsole.Prompt(
+            SelectionPrompt<string>()
+                .Title(Markup.Escape title)
+                .AddChoices(choices |> List.map Markup.Escape))
 
     /// Toggle showing or hiding debug messages.
     member this.ShowDebug(shouldEnable) =
@@ -109,28 +103,31 @@ type Printer(showDebug: bool) =
         AnsiConsole.Write table
 
     member this.Critical(message) =
-        print LogLevel.Critical message None
+        print LogLevel.Critical None message
+
+    member this.Critical(message, options) =
+        print LogLevel.Critical (Some options) message
 
     member this.Error(message) =
-        print LogLevel.Error message None
+        print LogLevel.Error None message
 
     member this.Error(message, options) =
-        print LogLevel.Error message (Some options)
+        print LogLevel.Error (Some options) message
 
     member this.Warning(message) =
-        print LogLevel.Warning message None
+        print LogLevel.Warning None message
 
     member this.Warning(message, options) =
-        print LogLevel.Warning message (Some options)
+        print LogLevel.Warning (Some options) message
 
     member this.Info(message) =
-        print LogLevel.Info message None
+        print LogLevel.Info None message
 
     member this.Info(message, options) =
-        print LogLevel.Info message (Some options)
+        print LogLevel.Info (Some options) message
 
     member this.Debug(message) =
-        print LogLevel.Debug message None
+        print LogLevel.Debug None message
 
     member this.EmptyLine() =
         printEmptyLines 1uy
@@ -138,14 +135,14 @@ type Printer(showDebug: bool) =
     member this.WriteException(exn) =
         AnsiConsole.WriteException exn
 
-    member this.GetInput(prompt) : string =
+    member this.GetInput(prompt: string) : string =
         printEmptyLines 1uy
-        AnsiConsole.Ask<string>($"[skyblue1]{prompt}[/]")
+        AnsiConsole.Ask<string>($"[skyblue1]{Markup.Escape prompt}[/]")
 
     member this.AskToBool(question, yesAnswer, noAnswer) : bool =
         (ask question [ yesAnswer; noAnswer ]) = yesAnswer
 
-    member this.AskToProceed(question) =
+    member this.AskToProceed(question) : ConfirmationChoice =
         let yes, no = "Proceed", "Skip"
         if (ask question [ yes; no ]) = yes
         then Proceed
