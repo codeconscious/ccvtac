@@ -45,10 +45,8 @@ module UpdateTextViaPatternsTests =
         let expected = "ARTIST - TITLE [1923].m4a"
 
         let actual =
-            List.fold
-                (fun sb pattern -> Renamer.updateTextViaPattern (Printer false) true sb pattern)
-                fileName
-                patterns
+            (fileName, patterns)
+            ||> List.fold (fun acc pattern -> Renamer.updateTextViaPattern (Printer false) true acc pattern)
             |> _.ToString()
 
         Assert.Equal(expected, actual)
