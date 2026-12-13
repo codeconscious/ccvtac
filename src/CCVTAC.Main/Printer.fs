@@ -31,8 +31,12 @@ type PrintOptions =
     static member DefaultWithLineBefore =
         { PrintOptions.Default with LinesBefore = 1uy }
 
+/// Text that has been escaped for Spectre.Console markup, so square
+/// brackets in the original message are displayed literally.
 type EscapedText = EscapedText of string
 
+/// Text containing Spectre.Console markup tags (for example, color and
+/// decoration), ready to be passed to AnsiConsole.Markup.
 type MarkedUpText = MarkedUpText of string
 
 type Printer(showDebug: bool) =
@@ -43,7 +47,7 @@ type Printer(showDebug: bool) =
             [ LogLevel.Critical, { Foreground = Some "white"; Background = Some "red3"; Bold = true  }
               LogLevel.Error,    { defaultStyle with Foreground = Some "red" }
               LogLevel.Warning,  { defaultStyle with Foreground = Some "yellow" }
-              LogLevel.Info, defaultStyle
+              LogLevel.Info,       defaultStyle
               LogLevel.Debug,    { defaultStyle with Foreground = Some "grey70" } ]
 
     let mutable minimumLogLevel =
@@ -53,7 +57,6 @@ type Printer(showDebug: bool) =
         for _ in 1 .. int count do
             AnsiConsole.WriteLine()
 
-    /// Escape text so Spectre.Console markup and format strings are safe.
     let escapeText text : EscapedText =
         EscapedText <| Markup.Escape text
 
