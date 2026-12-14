@@ -140,13 +140,13 @@ module Settings =
             let check condition errMessage : Validation<string list, unit> =
                 if condition then Failure [errMessage] else Success ()
 
-            let validateWorkingDir dir =
-                if String.hasNoText dir then
+            let validateWorkingDir dirName : Validation<string list, unit> =
+                if String.hasNoText dirName then
                     Failure ["No working directory specified."]
-                elif Dir.dirMissing dir then
-                    Failure [$"Working directory \"{dir}\" does not exist."]
-                elif not (Dir.isEmpty dir) then
-                    Failure [$"Working directory \"{dir}\" must be empty, including hidden and system items."]
+                elif Dir.dirMissing dirName then
+                    Failure [$"Working directory \"{dirName}\" does not exist."]
+                elif not (Dir.isEmpty dirName) then
+                    Failure [$"Working directory \"{dirName}\" must be empty, including hidden and system items."]
                 else
                     Success ()
 
