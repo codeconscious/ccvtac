@@ -191,7 +191,7 @@ module Settings =
 
             match run with
             | Success validSettings -> Ok validSettings
-            | Failure errors        -> Error (errors |> map String.bulletize |> String.concatNL)
+            | Failure errors        -> Error (String.concatNL errors)
 
     module IO =
         open Validation'
