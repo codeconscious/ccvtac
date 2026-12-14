@@ -134,7 +134,7 @@ module Settings =
 
         table
 
-    module Validation' =
+    module SettingsValidation =
 
         let validate settings : Result<UserSettings, string> =
             let check condition errMessage : Validation<string list, unit> =
@@ -194,7 +194,7 @@ module Settings =
             | Failure errors        -> Error (String.concatNL errors)
 
     module IO =
-        open Validation'
+        open SettingsValidation
         open System.IO
         open System.Text.Json
         open System.Text.Unicode
@@ -239,7 +239,7 @@ module Settings =
             writeFile file defaultSettings
 
     module LiveUpdating =
-        open Validation'
+        open SettingsValidation
 
         let toggleSplitChapters settings =
             { settings with SplitChapters = not settings.SplitChapters }
