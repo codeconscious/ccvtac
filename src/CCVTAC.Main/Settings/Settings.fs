@@ -138,23 +138,25 @@ module Settings =
 
         let validate settings : Result<UserSettings, string> =
             let check condition errMessage : Validation<string list, unit> =
-                if condition then Failure [errMessage] else Success ()
+                if condition
+                then Failure [ errMessage ]
+                else Success ()
 
-            let validateWorkingDir dirName : Validation<string list, unit> =
+            let checkWorkingDir dirName : Validation<string list, unit> =
                 if String.hasNoText dirName then
-                    Failure ["No working directory specified."]
+                    Failure [ "No working directory specified." ]
                 elif Dir.dirMissing dirName then
-                    Failure [$"Working directory \"{dirName}\" does not exist."]
+                    Failure [ $"Working directory \"{dirName}\" does not exist." ]
                 elif not (Dir.isEmpty dirName) then
-                    Failure [$"Working directory \"{dirName}\" must be empty, including hidden and system items."]
+                    Failure [ $"Working directory \"{dirName}\" must be empty, including hidden and system items." ]
                 else
                     Success ()
 
-            let validateMoveToDir dir =
+            let checkMoveToDir dir =
                 if String.hasNoText dir then
-                    Failure ["No move-to directory specified."]
+                    Failure [ "No move-to directory specified." ]
                 elif Dir.dirMissing dir then
-                    Failure [$"Move-to directory \"{dir}\" does not exist."]
+                    Failure [ $"Move-to directory \"{dir}\" does not exist." ]
                 else
                     Success ()
 
@@ -165,8 +167,8 @@ module Settings =
                 let supportedFormats = $"Supported formats: {comma化 supportedAudioFormats}"
 
                 applicative {
-                    let! () = validateWorkingDir settings.WorkingDirectory
-                    and! () = validateMoveToDir settings.MoveToDirectory
+                    let! () = checkWorkingDir settings.WorkingDirectory
+                    and! () = checkMoveToDir settings.MoveToDirectory
                     and! () =
                         check
                             (settings.AudioQuality > audioQualityLimit)
