@@ -147,7 +147,7 @@ module Settings =
                     Failure [ "No working directory specified." ]
                 elif Dir.dirMissing dirName then
                     Failure [ $"Working directory \"{dirName}\" does not exist." ]
-                elif not (Dir.isEmpty dirName) then
+                elif (not << Dir.isEmpty) dirName then
                     Failure [ $"Working directory \"{dirName}\" must be empty, including hidden and system items." ]
                 else
                     Success ()
@@ -172,7 +172,7 @@ module Settings =
                     and! () =
                         check
                             (settings.AudioQuality > audioQualityLimit)
-                            "Audio quality must be in the range 10 (lowest) and 0 (highest)."
+                            "Audio quality must be in the range 10 (lowest quality) and 0 (highest quality)."
                     and! () =
                         let nf = settings.NormalizationForm
                         let supportedNFs = comma化 supportedNormalizationForms
