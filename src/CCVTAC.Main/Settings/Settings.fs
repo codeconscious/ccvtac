@@ -91,7 +91,8 @@ module Settings =
             | true -> "ON"
             | false -> "OFF"
 
-        let simplePluralize label count =
+        /// Pluralizes a string by appending "s" to it.
+        let sPlur label count =
             sprintf "%s" <| String.plur' label S count
 
         let tagDetectionPatternCount (patterns: TagDetectionPatterns) =
@@ -112,12 +113,12 @@ module Settings =
             ("Quiet mode", onOrOff settings.QuietMode)
             ("Audio formats", String.Join(", ", settings.AudioFormats))
             ("Audio quality (10 up to 0)", settings.AudioQuality |> sprintf "%d")
-            ("Sleep between URLs", settings.SleepSecondsBetweenURLs |> int |> simplePluralize "second")
-            ("Sleep between downloads", settings.SleepSecondsBetweenDownloads |> int |> simplePluralize "second")
-            ("Ignore-upload-year channels", settings.IgnoreUploadYearUploaders.Length |> simplePluralize "channel")
-            ("Do-not-embed-image channels", settings.DoNotEmbedImageUploaders.Length |> simplePluralize "channel")
-            ("Tag-detection patterns", tagDetectionPatternCount settings.TagDetectionPatterns |> simplePluralize "pattern")
-            ("Rename patterns", settings.RenamePatterns.Length |> simplePluralize "pattern")
+            ("Sleep between URLs", settings.SleepSecondsBetweenURLs |> int |> sPlur "second")
+            ("Sleep between downloads", settings.SleepSecondsBetweenDownloads |> int |> sPlur "second")
+            ("Ignore-upload-year channels", settings.IgnoreUploadYearUploaders.Length |> sPlur "channel")
+            ("Do-not-embed-image channels", settings.DoNotEmbedImageUploaders.Length |> sPlur "channel")
+            ("Tag-detection patterns", tagDetectionPatternCount settings.TagDetectionPatterns |> sPlur "pattern")
+            ("Rename patterns", settings.RenamePatterns.Length |> sPlur "pattern")
         ]
 
     let toTable settings : Table =
