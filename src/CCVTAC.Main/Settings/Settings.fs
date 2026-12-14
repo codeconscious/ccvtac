@@ -161,6 +161,9 @@ module Settings =
             let run =
                 let comma化 (xs: string seq) = String.Join(", ", xs)
 
+                let audioFormats = settings.AudioFormats
+                let supportedFormats = $"Supported formats: {comma化 supportedAudioFormats}"
+
                 applicative {
                     let! () = validateWorkingDir settings.WorkingDirectory
                     and! () = validateMoveToDir settings.MoveToDirectory
@@ -170,17 +173,18 @@ module Settings =
                             "Audio quality must be in the range 10 (lowest) and 0 (highest)."
                     and! () =
                         let nf = settings.NormalizationForm
-                        let supported = comma化 supportedNormalizationForms
+                        let supportedNFs = comma化 supportedNormalizationForms
                         check
                             (not <| List.contains' nf supportedNormalizationForms)
-                            $""""{nf}" is an invalid Unicode normalization form. Supported forms: {supported}."""
+                            $"\"{nf}\" is an invalid Unicode normalization form. Supported forms: {supportedNFs}."
                     and! () =
-                        let formats = settings.AudioFormats
-                        let supported = comma化 supportedAudioFormats
                         check
-                            (List.exists (not << isValidAudioFmt) formats)
-                            ($"""Unsupported audio format(s) found in "{comma化 formats}". """ +
-                             $""""Supported formats: {supported}.""")
+                            (List.isEmpty audioFormats)
+                            $"No audio formats were provided. {supportedFormats}."
+                    and! () =
+                        check
+                            (List.exists (not << isValidAudioFmt) audioFormats)
+                            $"Unsupported audio format(s) found in \"{comma化 audioFormats}\". {supportedFormats}."
 
                     return settings
                 }
