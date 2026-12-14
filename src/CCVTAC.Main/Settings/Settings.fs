@@ -210,8 +210,8 @@ module Settings =
             options.AllowDuplicateProperties <- false
             try
                 match JsonSerializer.Deserialize<'a>(json, options) with
-                | null -> Error "Could not deserialize the settings JSON"
-                | deserializedData -> Ok deserializedData
+                | null -> Error "Could not deserialize the settings JSON."
+                | data -> Ok data
             with exn -> Error exn.Message
 
         let read (file: FileInfo) : Result<UserSettings, string> =
@@ -221,8 +221,8 @@ module Settings =
                 >>= validate
             with
                 | :? FileNotFoundException -> Error $"File \"{file.FullName}\" was not found."
-                | :? JsonException as e -> Error $"Parse error in \"{file.FullName}\": {e.Message}"
-                | e -> Error $"Unexpected error reading from \"{file.FullName}\": {e.Message}"
+                | :? JsonException as exn  -> Error $"Parse error in \"{file.FullName}\": {exn.Message}"
+                | exn -> Error $"Unexpected error reading from \"{file.FullName}\": {exn.Message}"
 
         let private writeFile (file: FileInfo) settings : Result<string, string> =
             let unicodeEncoder = JavaScriptEncoder.Create UnicodeRanges.All
@@ -232,11 +232,14 @@ module Settings =
             try
                 let json = JsonSerializer.Serialize(settings, options)
                 File.WriteAllText(file.FullName, json)
-                Ok $"A new settings file was saved to \"{file.FullName}\". Please populate it with your desired settings."
+                Ok $"Saved new settings file to \"{file.FullName}\". Please populate it with your desired settings."
             with
-                | :? FileNotFoundException -> Error $"File \"{file.FullName}\" was not found."
-                | :? JsonException -> Error "Failure parsing user settings to JSON."
-                | e -> Error $"Unexpected error writing \"{file.FullName}\": {e.Message}"
+                | :? FileNotFoundException ->
+                    Error $"File \"{file.FullName}\" was not found."
+                | :? JsonException ->
+                    Error "Failure parsing user settings to JSON."
+                | exn ->
+                    Error $"Unexpected error writing \"{file.FullName}\": {exn.Message}"
 
         let writeDefaultFile (file: FileInfo) : Result<string, string> =
             writeFile file defaultSettings
