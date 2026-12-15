@@ -88,7 +88,7 @@ module Settings =
 
     let summarize settings : (string * string) list =
         let onOrOff = function
-            | true -> "ON"
+            | true  -> "ON"
             | false -> "OFF"
 
         /// Pluralizes a string by appending "s" to it.
@@ -256,10 +256,10 @@ module Settings =
         let toggleQuietMode settings =
             { settings with QuietMode = not settings.QuietMode }
 
-        let updateAudioFormat settings (newFormat: string) =
+        let tryUpdateAudioFormat settings (newFormat: string) =
             let updatedSettings = { settings with AudioFormats = newFormat.Split ',' |> List.ofArray }
             validate updatedSettings
 
-        let updateAudioQuality settings newQuality =
+        let tryUpdateAudioQuality settings (newQuality: byte) =
             let updatedSettings = { settings with AudioQuality = newQuality }
             validate updatedSettings

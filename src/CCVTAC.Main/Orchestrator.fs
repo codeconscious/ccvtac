@@ -198,7 +198,7 @@ module Orchestrator =
                     Error "Append one or more supported audio formats separated by commas (e.g., \"m4a,opus,best\")."
                 else
                     monad {
-                        let! newSettings = updateAudioFormat settings format
+                        let! newSettings = tryUpdateAudioFormat settings format
                         let audioFormats = String.Join(", ", newSettings.AudioFormats)
                         printer.Info <| summarizeUpdate "Audio Formats" audioFormats
                         { NextAction = Continue; UpdatedSettings = Some newSettings }
@@ -211,7 +211,7 @@ module Orchestrator =
                 match Byte.TryParse(inputQuality, NumberStyles.None, CultureInfo.InvariantCulture) with
                 | true, quality when quality <= audioQualityLimit ->
                     monad {
-                        let! newSettings = updateAudioQuality settings quality
+                        let! newSettings = tryUpdateAudioQuality settings quality
                         printer.Info <| summarizeUpdate "Audio Quality" (newSettings.AudioQuality.ToString())
                         { NextAction = Continue; UpdatedSettings = Some newSettings }
                     }
