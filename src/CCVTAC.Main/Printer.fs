@@ -57,10 +57,10 @@ type Printer(showDebug: bool) =
         for _ in 1 .. int count do
             AnsiConsole.WriteLine()
 
-    let escapeText text : EscapedText =
+    let escape text : EscapedText =
         EscapedText <| Markup.Escape text
 
-    let markUpText style (EscapedText escapedText) : MarkedUpText =
+    let markUp style (EscapedText escapedText) : MarkedUpText =
         match style.Foreground, style.Background, style.Bold with
         | None, None, false ->
             MarkedUpText escapedText
@@ -70,8 +70,6 @@ type Printer(showDebug: bool) =
             let bgPart = match bg with Some b -> $" on {b}" | None -> String.Empty
             let markUp = $"{boldPart}{fgPart}{bgPart}"
             MarkedUpText $"[{markUp}]{escapedText}[/]"
-
-    let processText style = escapeText >> markUpText style
 
     let print logLevel maybePrintOptions text : unit =
         if String.hasNoText text then
@@ -84,7 +82,7 @@ type Printer(showDebug: bool) =
             if printOptions.ProcessMarkup then
                 let (MarkedUpText markedUpText) =
                     let style = styleMap |> Map.tryFindElse logLevel defaultStyle
-                    processText style text
+                    escape text |> markUp style
                 AnsiConsole.Markup markedUpText
             else
                 AnsiConsole.Write(Spectre.Console.Text(text))
@@ -92,11 +90,11 @@ type Printer(showDebug: bool) =
             if printOptions.AppendLineBreak then
                 AnsiConsole.WriteLine()
 
-    let ask title (choices: string list) : string =
+    let ask title choices : string =
         AnsiConsole.Prompt(
             SelectionPrompt<string>()
                 .Title(Markup.Escape title)
-                .AddChoices(choices |> List.map Markup.Escape))
+                .AddChoices(List.map Markup.Escape choices))
 
     /// Toggle showing or hiding debug messages.
     member this.ShowDebug(shouldEnable) =
