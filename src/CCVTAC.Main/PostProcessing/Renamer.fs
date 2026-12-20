@@ -27,9 +27,10 @@ module Renamer =
         let matches = text.ToString() |> regex.Matches |> Rgx.successMatches |> Seq.rev |> Seq.toList
 
         let printSummary () =
-            let patternDesc = if String.hasText renamePattern.Summary
-                              then $"\"{renamePattern.Summary}\""
-                              else $"`{renamePattern.RegexPattern}` (no description)"
+            let patternDesc =
+                if String.hasText renamePattern.Summary
+                then $"\"{renamePattern.Summary}\""
+                else $"`{renamePattern.RegexPattern}` (no description)"
             printer.Debug $"> Rename pattern {patternDesc} matched (%d{matches.Length}×)."
 
         /// Builds replacement text by substituting %<n>s placeholders with captured regex group values.
