@@ -8,18 +8,10 @@ open CCFSharpUtils.Collections
 open CCFSharpUtils.Text
 open System
 open System.IO
-open System.Text
 open System.Text.RegularExpressions
 open Startwatch.Library
 
 module Renamer =
-
-    let private toNormalizationForm (form: string) =
-        match form.Trim().ToUpperInvariant() with
-        | "D"  -> NormalizationForm.FormD
-        | "KD" -> NormalizationForm.FormKD
-        | "KC" -> NormalizationForm.FormKC
-        | _    -> NormalizationForm.FormC
 
     let updateTextViaPattern (printer: Printer) isQuietMode (text: SB) (renamePattern: RenamePattern) : SB =
         let regex = Regex renamePattern.RegexPattern

@@ -1,6 +1,7 @@
 namespace CCVTAC.Main.IoUtilities
 
 open CCFSharpUtils.Text
+open System.Text
 
 module Files =
 
@@ -18,6 +19,13 @@ module Files =
     let imageFileExts = [".jpg"; ".jpeg"]
 
     let supportedNormalizationForms = [ "C"; "D"; "KC"; "KD" ]
+
+    let toNormalizationForm (formName: string) =
+        match formName.Trim().ToUpperInvariant() with
+        | "D"  -> NormalizationForm.FormD
+        | "KD" -> NormalizationForm.FormKD
+        | "KC" -> NormalizationForm.FormKC
+        | _    -> NormalizationForm.FormC
 
     let countFiles : int -> string =
         String.plur' "file" S
