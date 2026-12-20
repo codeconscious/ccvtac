@@ -75,10 +75,12 @@ module Orchestrator =
         : Result<BatchResults, ProcessError> =
 
         match Directories.warnIfAnyFiles Directories.maxFilesToShow settings.WorkingDirectory with
-        | Error err ->
-            Error (Fatal err)
+        | Error message ->
+            Error (Fatal message)
         | Ok () ->
-            if batchSize > 1 then
+            let hasMultiple = batchSize > 1
+
+            if hasMultiple then
                 let options = PrintOptions.DefaultWithLineBefore
                 let message = $"Processing URL %d{urlIndex} of %d{batchSize}..."
                 printer.Info(message, options)
@@ -91,7 +93,7 @@ module Orchestrator =
             | Ok mediaType ->
                 printer.Info(
                     $"{typeName mediaType} URL '{url}' detected.",
-                    if batchSize > 1
+                    if hasMultiple
                         then PrintOptions.Default
                         else PrintOptions.DefaultWithLineBefore)
 
@@ -108,11 +110,11 @@ module Orchestrator =
                     Error (Recoverable groupedErrs)
                 | Ok message ->
                     printer.Debug "Download successful."
-                    if String.hasText message then printer.Info message
+                    printer.Info message
                     PostProcessor.run printer settings mediaType
 
                     let groupClause =
-                        if batchSize > 1
+                        if hasMultiple
                         then $" (URL %d{urlIndex} of %d{batchSize})"
                         else String.Empty
 
