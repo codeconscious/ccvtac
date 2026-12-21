@@ -87,9 +87,7 @@ module Settings =
         }
 
     let summarize settings : (string * string) list =
-        let onOrOff = function
-            | true  -> "ON"
-            | false -> "OFF"
+        let onOrOff x = if x then "ON" else "OFF"
 
         /// Pluralizes a string by appending "s" to it.
         let sPlur label count =
