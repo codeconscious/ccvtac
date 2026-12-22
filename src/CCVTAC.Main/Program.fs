@@ -58,7 +58,7 @@ module Program =
         |> int
 
     let private run (printer: Printer) (settingsFile: FileInfo) : int =
-        match read settingsFile with
+        match readFile settingsFile with
         | Error err ->
             printer.Error err
             ExitCodes.ArgError

@@ -218,7 +218,7 @@ module Settings =
             with
                 exn -> Error exn.Message
 
-        let read (file: FileInfo) : Result<UserSettings, string> =
+        let readFile (file: FileInfo) : Result<UserSettings, string> =
             try
                 File.ReadAllText file.FullName
                 |> deserialize<UserSettings>
