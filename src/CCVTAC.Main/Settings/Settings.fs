@@ -3,7 +3,11 @@ namespace CCVTAC.Main.Settings
 open CCVTAC.Main.IoUtilities.Files
 open Spectre.Console
 open System
+open System.IO
+open System.Text.Encodings.Web
+open System.Text.Json
 open System.Text.Json.Serialization
+open System.Text.Unicode
 open FSharpPlus.Data
 open FSharpPlus
 open CCFSharpUtils.Collections
@@ -196,21 +200,23 @@ module Settings =
 
     module IO =
         open SettingsValidation
-        open System.IO
-        open System.Text.Json
-        open System.Text.Unicode
-        open System.Text.Encodings.Web
+
+        let jsonOptions =
+            JsonSerializerOptions(
+                AllowDuplicateProperties = false,
+                AllowTrailingCommas = true,
+                Encoder = JavaScriptEncoder.Create UnicodeRanges.All,
+                ReadCommentHandling = JsonCommentHandling.Skip,
+                WriteIndented = true
+            )
 
         let deserialize<'a> (json: string) : Result<'a, string> =
-            let options = JsonSerializerOptions()
-            options.AllowTrailingCommas <- true
-            options.ReadCommentHandling <- JsonCommentHandling.Skip
-            options.AllowDuplicateProperties <- false
             try
-                match JsonSerializer.Deserialize<'a>(json, options) with
+                match JsonSerializer.Deserialize<'a>(json, jsonOptions) with
                 | null -> Error "Could not deserialize the settings JSON."
                 | data -> Ok data
-            with exn -> Error exn.Message
+            with
+                exn -> Error exn.Message
 
         let read (file: FileInfo) : Result<UserSettings, string> =
             try
@@ -223,12 +229,8 @@ module Settings =
                 | exn -> Error $"Unexpected error reading from \"{file.FullName}\": {exn.Message}"
 
         let private writeFile (file: FileInfo) settings : Result<string, string> =
-            let unicodeEncoder = JavaScriptEncoder.Create UnicodeRanges.All
-            let writeIndented = true
-            let options = JsonSerializerOptions(WriteIndented = writeIndented, Encoder = unicodeEncoder)
-
             try
-                let json = JsonSerializer.Serialize(settings, options)
+                let json = JsonSerializer.Serialize(settings, jsonOptions)
                 File.WriteAllText(file.FullName, json)
                 Ok $"Saved new settings file to \"{file.FullName}\". Please populate it with your desired settings."
             with
