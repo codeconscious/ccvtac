@@ -16,6 +16,8 @@ open CCFSharpUtils.Text
 
 module Settings =
 
+    type Json = Json of string
+
     let audioQualityLimit = 10uy
 
     type RenamePattern = {
@@ -210,7 +212,7 @@ module Settings =
                 WriteIndented = true
             )
 
-        let deserialize<'a> (json: string) : Result<'a, string> =
+        let deserialize<'a> (Json json) : Result<'a, string> =
             try
                 match JsonSerializer.Deserialize<'a>(json, jsonOptions) with
                 | null -> Error "Could not deserialize the settings JSON."
@@ -220,7 +222,8 @@ module Settings =
 
         let readFile (file: FileInfo) : Result<UserSettings, string> =
             try
-                File.ReadAllText file.FullName
+                file.FullName
+                |> (File.ReadAllText >> Json)
                 |> deserialize<UserSettings>
                 >>= validate
             with
