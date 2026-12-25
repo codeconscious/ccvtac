@@ -23,7 +23,7 @@ module ImageProcessor =
             else
                 let args = [ "-trim"; "-fuzz"; "10%" ] @ jpgFiles
 
-                match ToolSettings.create programName args workingDirectory with
+                match ToolSettings.create programName args workingDirectory SubTask with
                 | Ok settings -> Runner.runTool printer settings |> ignore
                 | Error msg   -> printer.Error msg
 #warnon FS3261

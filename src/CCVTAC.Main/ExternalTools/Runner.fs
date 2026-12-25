@@ -10,7 +10,10 @@ open FSharpPlus
 
 module Runner =
 
-    type ToolResult = { ExitCode: int; Error: string option }
+    type ToolResult = {
+        ExitCode: int
+        Error: string option
+    }
 
     let private isSuccessExitCode customSuccessCodes actualCode =
         let normalSuccessCode = 0

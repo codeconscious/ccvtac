@@ -51,8 +51,8 @@ module Downloader =
             | None -> []
             | Some mt ->
                 (if userSettings.SplitChapters then [ "--split-chapters" ] else [])
-                @ (if isMultiVideo mt then
-                       [ "--sleep-interval"; string userSettings.SleepSecondsBetweenDownloads ]
+                @ (if isMultiVideo mt
+                   then [ "--sleep-interval"; string userSettings.SleepSecondsBetweenDownloads ]
                    else [])
                 @ (if isMultiVideo mt && mt.IsStandardPlaylist then
                        [ "-o"
@@ -64,7 +64,7 @@ module Downloader =
 
     /// Creates the tool settings for the configured downloader and runs it.
     let private runDownloader (printer: Printer) userSettings args : Result<ToolResult, string> =
-        ToolSettings.create userSettings.DownloaderCommand args userSettings.WorkingDirectory
+        ToolSettings.create userSettings.DownloaderCommand args userSettings.WorkingDirectory SubTask
         >>= fun settings -> runTool printer settings [ 1 ]
 
     let wrapUrlInMediaType url : Result<MediaType, string> =
