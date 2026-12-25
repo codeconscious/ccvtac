@@ -125,7 +125,6 @@ module Downloader =
         | None -> Ok "No supplementary metadata link found."
         | Some url' ->
             let args = generateDownloadArgs None userSettings None (Some [ url' ])
-
             match runDownloader printer userSettings args with
             | Ok _      -> Ok "Supplementary metadata download completed OK."
             | Error err -> Error [ $"Supplementary metadata download failed: {err}" ]
@@ -137,7 +136,7 @@ module Downloader =
                 { Primary = PrimaryUrl rawUrls[0]
                   Metadata = SupplementaryUrl <| if rawUrls.Length = 2 then Some rawUrls[1] else None }
             let! warnings = downloadMedia printer mediaType userSettings urls.Primary
-            warnings |> List.iter printer.Info
+            List.iter printer.Info warnings
             let! metadataDownloadResult = downloadMetadata printer userSettings urls.Metadata
             return! Ok metadataDownloadResult
         }
