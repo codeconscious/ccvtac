@@ -21,17 +21,21 @@ module Runner =
         allSuccessCodes |> List.contains actualCode
 
     let private buildStartInfo (toolSettings: ToolSettings) =
-        let psi = ProcessStartInfo(ToolSettings.tool toolSettings)
+        let psi =
+            ProcessStartInfo(
+                FileName = ToolSettings.tool toolSettings,
+                WorkingDirectory = ToolSettings.workingDir toolSettings,
+                UseShellExecute = false,
+                RedirectStandardOutput = false,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            )
 
         for arg in ToolSettings.args toolSettings do
             psi.ArgumentList.Add arg
 
-        psi.WorkingDirectory <- ToolSettings.workingDir toolSettings
-        psi.UseShellExecute <- false
-        psi.RedirectStandardOutput <- false
-        psi.RedirectStandardError <- true
-        psi.CreateNoWindow <- true
         psi
+
 
     let private tryStart (psi: ProcessStartInfo) : Result<Process, string> =
         try
