@@ -1,6 +1,8 @@
 namespace CCVTAC.Main
 
 open System.Text.RegularExpressions
+open FSharpPlus
+open CCFSharpUtils
 
 module InputHelper =
 
@@ -18,9 +20,8 @@ module InputHelper =
     type CategoryCounts (counts: Map<InputCategory, int>) =
         member _.Item
             with get (category: InputCategory) =
-                match counts.TryGetValue category with
-                | true, v -> v
-                | _ -> 0
+                counts.TryGetValue category
+                |> Option.tryValueOr 0
 
     /// Takes a user input string and splits it into a collection of inputs.
     let splitInputText input : string list =
@@ -44,9 +45,9 @@ module InputHelper =
             |> List.distinct
 
         match matches with
-        | [] -> []
+        | []  -> []
         | [_] -> [input]
-        | _ -> split matches
+        | _   -> split matches
 
     let categorizeInputs inputs : CategorizedInput list =
         inputs
