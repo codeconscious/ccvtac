@@ -65,26 +65,31 @@ module Directories =
                 counts.Failures |> List.iter printer.Error
 
     let warnIfAnyFiles showMax dirName : Result<unit, string> =
-        match getDirectoryFileNames dirName None with
-        | Error errMsg -> Error errMsg
-        | Ok fileNames ->
-            if Array.isEmpty fileNames then
-                Ok ()
-            else
-                SB($"""Found {String.plur' "leftover temporary file" S fileNames.Length} in "{dirName}":{String.nl}""")
-                    .AppendLine
-                        (fileNames
-                         |> Array.truncate showMax
-                         |> Array.sort
-                         |> Array.map (sprintf "• %s")
-                         |> String.concatNL)
-                |> fun sb ->
-                    if fileNames.Length > showMax
-                    then sb.AppendLine $"... plus %d{fileNames.Length - showMax} more."
-                    else sb
-                // |> _.AppendLine("This sometimes occurs due to the same video appearing twice in playlists.")
-                |> _.ToString()
-                |> Error
+        monad {
+            let! fileNames = getDirectoryFileNames dirName None
+
+            if Array.isNotEmpty fileNames then
+                let total = fileNames.Length
+                let header = $"""Found {String.plur' "leftover temporary file" S total} in "{dirName}":"""
+
+                let items =
+                    fileNames
+                    |> Array.sort
+                    |> Array.truncate showMax
+                    |> Array.map (sprintf "• %s")
+                    |> List.ofArray
+
+                let footer =
+                    if total > showMax
+                    then [ $"... plus {total - showMax} more." ]
+                    else []
+
+                return!
+                    [ [ header ]; items; footer ]
+                    |> List.concat
+                    |> String.concatNL
+                    |> Error
+        }
 
     /// Ensures the specified directory exists, including creation of it if necessary.
     let ensureDirectoryExists dirName : Result<DirectoryInfo, string> =
