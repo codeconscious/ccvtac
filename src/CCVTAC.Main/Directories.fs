@@ -93,10 +93,5 @@ module Directories =
 
     /// Ensures the specified directory exists, including creation of it if necessary.
     let ensureDirectoryExists dirName : Result<DirectoryInfo, string> =
-        try
-            dirName
-            |> Path.GetFullPath
-            |> Directory.CreateDirectory
-            |> Ok
-        with exn ->
-            Error $"Error accessing or creating directory \"{dirName}\": {exn.Message}"
+        try Ok (Directory.CreateDirectory <| Path.GetFullPath dirName)
+        with exn -> Error $"Error accessing or creating directory \"{dirName}\": {exn.Message}"
