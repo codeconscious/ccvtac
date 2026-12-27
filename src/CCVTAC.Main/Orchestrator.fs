@@ -24,7 +24,7 @@ module Orchestrator =
 
     type BatchResults =
         { NextAction: NextAction
-          UpdatedSettings: UserSettings option }
+          NewSettings: UserSettings option }
 
     /// Distinguishes input-level failures (skip and continue) from failures
     /// that should halt the batch.
@@ -119,7 +119,7 @@ module Orchestrator =
                         else String.Empty
 
                     printer.Info $"Processed '{url}'{groupClause} in {jobWatch.ElapsedFriendly}."
-                    Ok { NextAction = Continue; UpdatedSettings = None }
+                    Ok { NextAction = Continue; NewSettings = None }
 
     let summarizeToggle settingName setting : string =
         let state = if setting then "ON" else "OFF"
@@ -166,29 +166,29 @@ module Orchestrator =
 
             spec.AfterToggle newSettings
 
-            Ok { NextAction = Continue; UpdatedSettings = Some newSettings }
+            Ok { NextAction = Continue; NewSettings = Some newSettings }
 
         | None ->
             if String.equals' Commands.helpCommand command then
                 for pair in Commands.summary do
                     printer.Info pair.Key
                     printer.Info $"    {pair.Value}"
-                Ok { NextAction = Continue; UpdatedSettings = None }
+                Ok { NextAction = Continue; NewSettings = None }
 
             elif checkCommand Commands.quitCommands then
-                Ok { NextAction = QuitByRequest; UpdatedSettings = None }
+                Ok { NextAction = QuitByRequest; NewSettings = None }
 
             elif checkCommand Commands.history then
                 history.ShowRecent printer
-                Ok { NextAction = Continue; UpdatedSettings = None }
+                Ok { NextAction = Continue; NewSettings = None }
 
             elif checkCommand Commands.updateDownloader then
                 Updater.run printer settings
-                Ok { NextAction = Continue; UpdatedSettings = None }
+                Ok { NextAction = Continue; NewSettings = None }
 
             elif checkCommand Commands.settingsSummary then
                 printer.PrintTable (toTable settings)
-                Ok { NextAction = Continue; UpdatedSettings = None }
+                Ok { NextAction = Continue; NewSettings = None }
 
             elif command |> String.startsWith' Commands.updateAudioFormatPrefix then
                 let format =
@@ -203,7 +203,7 @@ module Orchestrator =
                         let! newSettings = tryUpdateAudioFormat settings format
                         let audioFormats = String.Join(", ", newSettings.AudioFormats)
                         printer.Info <| summarizeUpdate "Audio Formats" audioFormats
-                        { NextAction = Continue; UpdatedSettings = Some newSettings }
+                        { NextAction = Continue; NewSettings = Some newSettings }
                     }
 
             elif command |> String.startsWith' Commands.updateAudioQualityPrefix then
@@ -215,7 +215,7 @@ module Orchestrator =
                     monad {
                         let! newSettings = tryUpdateAudioQuality settings quality
                         printer.Info <| summarizeUpdate "Audio Quality" (newSettings.AudioQuality.ToString())
-                        { NextAction = Continue; UpdatedSettings = Some newSettings }
+                        { NextAction = Continue; NewSettings = Some newSettings }
                     }
                 | _ -> Error rangeMsg
             else
@@ -259,8 +259,8 @@ module Orchestrator =
             | Error msg ->
                 printer.Warning msg
                 Directories.deleteAllFiles dirName
-                |>> fun results ->
-                        Directories.printDeletionOutcomes printer results
+                |>> fun outcome ->
+                        Directories.printDeletionOutcomes printer outcome
                         Some "Files deleted successfully."
                 |!! sprintf "Error deleting leftover files after download: %s"
 
@@ -296,7 +296,7 @@ module Orchestrator =
 
                         let updatedSettings, nextAction =
                             match processResult with
-                            | Ok result -> defaultArg result.UpdatedSettings settings, result.NextAction
+                            | Ok result -> defaultArg result.NewSettings settings, result.NextAction
                             | Error _ -> settings, nextAction'
 
                         // Advance the URL position only when the input was a URL.
@@ -327,7 +327,7 @@ module Orchestrator =
             printer.Warning $"Some inputs were not yet processed: {String.nl}{unprocessedInputs}"
 
         { NextAction = finalNextAction
-          UpdatedSettings = Some finalSettings }
+          NewSettings = Some finalSettings }
 
     let private isWorkingDirReady (printer: Printer) dirName : Result<unit, string> =
         let emptyDirAndReport dirName =
@@ -365,7 +365,7 @@ module Orchestrator =
                     summarizeInput printer categorizedInputs categoryCounts
 
                     let batchResult = processBatch printer categorizedInputs categoryCounts settings results history
-                    let nextSettings = defaultArg batchResult.UpdatedSettings settings
+                    let nextSettings = defaultArg batchResult.NewSettings settings
 
                     match batchResult.NextAction with
                     | Continue ->
