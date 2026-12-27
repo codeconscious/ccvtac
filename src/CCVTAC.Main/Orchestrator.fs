@@ -126,7 +126,7 @@ module Orchestrator =
         $"{settingName} toggled to {state} for this session."
 
     let summarizeUpdate settingName setting : string =
-        $"{settingName} updated to \"{setting}\" for this session."
+        $"%s{settingName} updated to \"%s{setting}\" for this session."
 
     let private extractCommandValue (prefix: string) (command: string) : string =
         command.Substring(prefix.Length).Trim()
