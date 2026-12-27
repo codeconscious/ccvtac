@@ -271,13 +271,13 @@ module Orchestrator =
 
                 resultTracker.RegisterResult(
                     input.Text,
-                    processResult |!! (errorText >> List.singleton))
+                    processResult |!! lmap errorText List.singleton)
 
                 match processResult with
                 | Error (Fatal error) ->
                     (QuitDueToErrors [error], settings, index)
                 | _ ->
-                    processResult |> Result.iterError (errorText >> printer.Error)
+                    processResult |> Result.iterError (lmap errorText printer.Error)
 
                     let cleanupResult =
                         if input.Category.IsUrl

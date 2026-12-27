@@ -223,7 +223,7 @@ module Settings =
         let readFile (file: FileInfo) : Result<UserSettings, string> =
             try
                 file.FullName
-                |> (File.ReadAllText >> Json)
+                |> lmap File.ReadAllText Json
                 |> deserialize<UserSettings>
                 >>= validate
             with
