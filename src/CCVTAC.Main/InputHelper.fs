@@ -1,7 +1,6 @@
 namespace CCVTAC.Main
 
 open System.Text.RegularExpressions
-open FSharpPlus
 open CCFSharpUtils
 
 module InputHelper =
