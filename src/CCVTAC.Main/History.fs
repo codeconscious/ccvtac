@@ -40,9 +40,9 @@ type History(filePath: string, displayCount: int) =
                 |> Seq.choose (fun line ->
                     match line.Split separator with
                     | [| dateText; url |] ->
-                        DateTime.TryParse dateText
-                        |> Option.ofPair
-                        |> Option.map (fun date -> (date, url))
+                        match dateText with
+                        | Parsed (dt: DateTime) -> Some (dt, url)
+                        | _ -> None
                     | _ -> None)
                 |> Seq.groupBy fst
                 |> Seq.map (fun (dt, pairs) -> dt, pairs |> Seq.map snd |> Seq.toList)
