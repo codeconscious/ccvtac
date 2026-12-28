@@ -29,25 +29,27 @@ module Tagger =
         | exn -> Error $"Error reading JSON file \"{taggingSet.JsonFile}\": {exn.Message}."
 
     /// If a video was split into sub-videos, then the original video is unneeded and should be deleted.
-    let private deleteSourceFile (printer: Printer) taggingSet : TaggingSet =
-        if List.hasOne taggingSet.AudioFiles then
-            taggingSet
-        else
-            let largestFileInfo =
+    let private deleteSourceFile (printer: Printer) taggingSet : Result<TaggingSet, string> =
+        match taggingSet.AudioFiles with
+        | [] ->
+            Error "No audio files found in the tagging set."
+        | [ _ ] ->
+            Ok taggingSet
+        | _ ->
+            let largestFile =
                 taggingSet.AudioFiles
-                |> Seq.map FileInfo
-                |> Seq.sortByDescending _.Length
-                |> Seq.head
+                |> List.map FileInfo
+                |> List.sortByDescending _.Length
+                |> List.head
 
             try
-                File.Delete largestFileInfo.FullName
-                printer.Debug $"Deleted source file \"{largestFileInfo.Name}\""
-                { taggingSet with
-                    AudioFiles = taggingSet.AudioFiles
-                                 |> List.except [largestFileInfo.FullName] }
+                File.Delete largestFile.FullName
+                printer.Debug $"Deleted source file \"{largestFile.Name}\""
+                Ok { taggingSet with
+                       AudioFiles = taggingSet.AudioFiles
+                                    |> List.except [largestFile.FullName] }
             with exn ->
-                printer.Error $"Error deleting source file \"{largestFileInfo.Name}\": {exn.Message}"
-                taggingSet
+                Error $"Error deleting source file \"{largestFile.Name}\": {exn.Message}"
 
     let private writeImageToFile (printer: Printer) (taggedFile: TaggedFile) imageFilePath =
         if String.hasNoText imageFilePath then
@@ -187,18 +189,20 @@ module Tagger =
 
         match parseVideoJson taggingSet with
         | Ok videoData ->
-            let finalTaggingSet = deleteSourceFile printer taggingSet
+            match deleteSourceFile printer taggingSet with
+            | Error err ->
+                printer.Error err
+            | Ok finalTaggingSet ->
+                let imagePath =
+                    if embedImages && List.isNotEmpty finalTaggingSet.AudioFiles
+                    then Some finalTaggingSet.ImageFile
+                    else None
 
-            let imagePath =
-                if embedImages && List.isNotEmpty finalTaggingSet.AudioFiles
-                then Some finalTaggingSet.ImageFile
-                else None
-
-            for audioPath in finalTaggingSet.AudioFiles do
-                try
-                    tagSingleFile printer settings videoData audioPath imagePath collectionJson
-                with exn ->
-                    printer.Error $"Error tagging file: {exn.Message}"
+                for audioPath in finalTaggingSet.AudioFiles do
+                    try
+                        tagSingleFile printer settings videoData audioPath imagePath collectionJson
+                    with exn ->
+                        printer.Error $"Error tagging file: {exn.Message}"
         | Error err ->
             printer.Error $"Error deserializing video metadata from \"{taggingSet.JsonFile}\": {err}"
 
