@@ -36,18 +36,13 @@ module Tagger =
         | [ _ ] ->
             Ok taggingSet
         | _ ->
-            let largestFile =
-                taggingSet.AudioFiles
-                |> List.map FileInfo
-                |> List.sortByDescending _.Length
-                |> List.head
-
+            let fileInfos = taggingSet.AudioFiles |> List.map FileInfo
+            let largestFile = fileInfos |> List.maxBy _.Length
+            let remainingFiles = taggingSet.AudioFiles |> List.except [largestFile.FullName]
             try
                 File.Delete largestFile.FullName
                 printer.Debug $"Deleted source file \"{largestFile.Name}\""
-                Ok { taggingSet with
-                       AudioFiles = taggingSet.AudioFiles
-                                    |> List.except [largestFile.FullName] }
+                Ok { taggingSet with AudioFiles = remainingFiles }
             with exn ->
                 Error $"Error deleting source file \"{largestFile.Name}\": {exn.Message}"
 
