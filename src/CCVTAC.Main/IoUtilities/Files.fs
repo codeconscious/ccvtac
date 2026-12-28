@@ -7,7 +7,7 @@ module Files =
 
     /// Extensions of the supported audio file types.
     let audioFileExts =
-        [".aac"; ".alac"; ".flac"; ".m4a"; ".mp3"; ".ogg"; ".vorbis"; ".opus"; ".wav"]
+        [ ".aac"; ".alac"; ".flac"; ".m4a"; ".mp3"; ".ogg"; ".vorbis"; ".opus"; ".wav" ]
 
     // Source: https://github.com/yt-dlp/yt-dlp/?tab=readme-ov-file#post-processing-options
     let supportedAudioFormats = [ "best"; "aac"; "alac"; "flac"; "m4a"; "mp3"; "opus"; "vorbis"; "wav" ]
@@ -16,7 +16,7 @@ module Files =
 
     let jsonFileExt = ".json"
 
-    let imageFileExts = [".jpg"; ".jpeg"]
+    let imageFileExts = [ ".jpg"; ".jpeg" ]
 
     let supportedNormalizationForms = [ "C"; "D"; "KC"; "KD" ]
 
