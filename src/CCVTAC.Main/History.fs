@@ -11,17 +11,17 @@ open Spectre.Console
 
 type History(filePath: string, displayCount: int) =
 
-    let separator = ';'
+    let separator = ";"
 
     member private _.FileInfo = FileInfo filePath
     member private _.DisplayCount = displayCount
 
     /// Write a URL and its related data to the history file.
     member this.Append(url: string, entryTime: DateTime, printer: Printer) : unit =
-        try
-            let serializedTime = JsonSerializer.Serialize(entryTime).Replace("\"", "")
-            let text = serializedTime + string separator + url + String.nl
+        let serializedTime = JsonSerializer.Serialize(entryTime).Replace("\"", "")
+        let text = String.Concat([ serializedTime; separator; url; String.nl ])
 
+        try
             match File.appendToFile' this.FileInfo text with
             | Ok _      -> printer.Debug $"Added \"{url}\" to the history log."
             | Error err -> printer.Error $"Failed to write \"{url}\" to the history log at \"{this.FileInfo}\": {err}"

@@ -62,13 +62,11 @@ module Tagger =
                 printer.Error $"Error writing image to the audio file: {exn.Message}"
 
     let private releaseYear userSettings videoMetadata : uint32 option =
-        if userSettings.IgnoreUploadYearUploaders |> List.contains' videoMetadata.Uploader then
-            None
-        elif videoMetadata.UploadDate.Length <> 4 then
-            None
-        else
-            UInt32.TryParse(videoMetadata.UploadDate.Substring(0, 4))
-            |> Option.ofPair
+        if userSettings.IgnoreUploadYearUploaders |> List.contains' videoMetadata.Uploader
+        then None
+        elif videoMetadata.UploadDate.Length <> 4
+        then None
+        else UInt32.TryParse(videoMetadata.UploadDate.Substring(0, 4)) |> Option.ofPair
 
     let private tagSingleFile
         (printer: Printer)
