@@ -269,9 +269,10 @@ module Orchestrator =
             | input :: remainingInputs when nextAction' = Continue ->
                 let processResult = processInput settings input.Category input.Text urlPosition
 
-                resultTracker.RegisterResult(
-                    input.Text,
-                    processResult |!! lmap errorText List.singleton)
+                if input.Category.IsUrl then
+                    resultTracker.RegisterResult(
+                        input.Text,
+                        processResult |!! lmap errorText List.singleton)
 
                 match processResult with
                 | Error (Fatal error) ->
