@@ -54,16 +54,16 @@ module Tagger =
                Ok { taggingSet with AudioFiles = rest |> List.map _.FullName }
 
     let private writeImageToFile (printer: Printer) (taggedFile: TaggedFile) imageFilePath =
-        if String.hasNoText imageFilePath then
+        match imageFilePath with
+        | "" ->
             printer.Error "No image file path was provided, so cannot add an image to the file."
-        else
+        | _ ->
             try
-                let pics = Array.zeroCreate<TagLib.IPicture> 1
-                pics[0] <- TagLib.Picture imageFilePath
-                taggedFile.Tag.Pictures <- pics
-                printer.Debug "Image written to file tags OK."
+                let pic = TagLib.Picture imageFilePath
+                taggedFile.Tag.Pictures <- [| pic |]
+                printer.Debug "Image written to file tags."
             with exn ->
-                printer.Error $"Error writing image to the audio file: {exn.Message}"
+                printer.Error $"Error writing image to the audio file tags: {exn.Message}"
 
     let private releaseYear userSettings videoMetadata : uint32 option =
         if userSettings.IgnoreUploadYearUploaders |> List.contains' videoMetadata.Uploader
