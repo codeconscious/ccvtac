@@ -28,23 +28,30 @@ module Tagger =
         | :? JsonException as exn -> Error $"{exn.Message}{String.nl}{exn.StackTrace}"
         | exn -> Error $"Error reading JSON file \"{taggingSet.JsonFile}\": {exn.Message}."
 
+    let private tryDelete (fi: FileInfo) : Result<unit, string> =
+        try
+            fi.Delete()
+            Ok ()
+        with exn ->
+            Error $"Error deleting source file \"{fi.Name}\": {exn.Message}"
+
     /// If a video was split into sub-videos, then the original video is unneeded and should be deleted.
     let private deleteSourceFile (printer: Printer) taggingSet : Result<TaggingSet, string> =
-        match taggingSet.AudioFiles with
+        let sortedFiles =
+            taggingSet.AudioFiles
+            |> List.map FileInfo
+            |> List.sortByDescending _.Length
+
+        match sortedFiles with
         | [] ->
             Error "No audio files found in the tagging set."
         | [ _ ] ->
             Ok taggingSet
-        | _ ->
-            let fileInfos = taggingSet.AudioFiles |> List.map FileInfo
-            let largestFile = fileInfos |> List.maxBy _.Length
-            let remainingFiles = taggingSet.AudioFiles |> List.except [largestFile.FullName]
-            try
-                File.Delete largestFile.FullName
-                printer.Debug $"Deleted source file \"{largestFile.Name}\""
-                Ok { taggingSet with AudioFiles = remainingFiles }
-            with exn ->
-                Error $"Error deleting source file \"{largestFile.Name}\": {exn.Message}"
+        | largest :: rest ->
+            tryDelete largest
+            >>= fun () ->
+               printer.Debug $"Deleted source file \"{largest.Name}\""
+               Ok { taggingSet with AudioFiles = rest |> List.map _.FullName }
 
     let private writeImageToFile (printer: Printer) (taggedFile: TaggedFile) imageFilePath =
         if String.hasNoText imageFilePath then
