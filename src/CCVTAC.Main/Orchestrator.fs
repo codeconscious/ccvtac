@@ -146,76 +146,76 @@ module Orchestrator =
             Read = _.QuietMode
             AfterToggle = fun s -> printer.ShowDebug(not s.QuietMode) } ]
 
-    let processCommand printer command settings (history: History) : Result<BatchResults, string> =
+    let processCommand printer command settings (history: History) : Result<BatchResults, ProcessError> =
         let checkCommand = List.contains' command
 
-        let toggle = toggleSpecs printer
-                     |> List.tryFind (fun spec -> checkCommand spec.Triggers)
+        let maybeToggle = toggleSpecs printer
+                          |> List.tryFind (fun spec -> checkCommand spec.Triggers)
 
-        match toggle with
-        | Some spec ->
-            let newSettings = spec.Toggle settings
+        let commandResult =
+            match maybeToggle with
+            | Some spec ->
+                let newSettings = spec.Toggle settings
+                let message = summarizeToggle spec.Label (spec.Read newSettings)
+                let options = PrintOptions.DefaultWithLineBefore
+                printer.Info(message, options)
+                spec.AfterToggle newSettings
+                Ok { NextAction = Continue; NewSettings = Some newSettings }
 
-            let message = summarizeToggle spec.Label (spec.Read newSettings)
-            let options = PrintOptions.DefaultWithLineBefore
-            printer.Info(message, options)
+            | None ->
+                if String.equals' Commands.helpCommand command then
+                    for pair in Commands.summary do
+                        printer.Info pair.Key
+                        printer.Info $"    {pair.Value}"
+                    Ok { NextAction = Continue; NewSettings = None }
 
-            spec.AfterToggle newSettings
+                elif checkCommand Commands.quitCommands then
+                    Ok { NextAction = QuitByRequest; NewSettings = None }
 
-            Ok { NextAction = Continue; NewSettings = Some newSettings }
+                elif checkCommand Commands.history then
+                    history.ShowRecent printer
+                    Ok { NextAction = Continue; NewSettings = None }
 
-        | None ->
-            if String.equals' Commands.helpCommand command then
-                for pair in Commands.summary do
-                    printer.Info pair.Key
-                    printer.Info $"    {pair.Value}"
-                Ok { NextAction = Continue; NewSettings = None }
+                elif checkCommand Commands.updateDownloader then
+                    Updater.run printer settings
+                    Ok { NextAction = Continue; NewSettings = None }
 
-            elif checkCommand Commands.quitCommands then
-                Ok { NextAction = QuitByRequest; NewSettings = None }
+                elif checkCommand Commands.settingsSummary then
+                    printer.PrintTable (toTable settings)
+                    Ok { NextAction = Continue; NewSettings = None }
 
-            elif checkCommand Commands.history then
-                history.ShowRecent printer
-                Ok { NextAction = Continue; NewSettings = None }
+                elif command |> String.startsWith' Commands.updateAudioFormatPrefix then
+                    let format =
+                        command
+                        |> extractCommandValue Commands.updateAudioFormatPrefix
+                        |> _.ToLowerInvariant()
 
-            elif checkCommand Commands.updateDownloader then
-                Updater.run printer settings
-                Ok { NextAction = Continue; NewSettings = None }
+                    if String.hasNoText format then
+                        Error "Append one or more supported audio formats separated by commas (e.g., \"m4a,opus,best\")."
+                    else
+                        monad {
+                            let! newSettings = tryUpdateAudioFormat settings format
+                            let audioFormats = String.Join(", ", newSettings.AudioFormats)
+                            printer.Info <| summarizeUpdate "Audio Formats" audioFormats
+                            { NextAction = Continue; NewSettings = Some newSettings }
+                        }
 
-            elif checkCommand Commands.settingsSummary then
-                printer.PrintTable (toTable settings)
-                Ok { NextAction = Continue; NewSettings = None }
+                elif command |> String.startsWith' Commands.updateAudioQualityPrefix then
+                    let inputQuality = extractCommandValue Commands.updateAudioQualityPrefix command
+                    let rangeMsg = $"Audio quality must be a number between %d{audioQualityLimit} (lowest) and 0 (highest)."
 
-            elif command |> String.startsWith' Commands.updateAudioFormatPrefix then
-                let format =
-                    command
-                    |> extractCommandValue Commands.updateAudioFormatPrefix
-                    |> _.ToLowerInvariant()
-
-                if String.hasNoText format then
-                    Error "Append one or more supported audio formats separated by commas (e.g., \"m4a,opus,best\")."
+                    match Byte.TryParse(inputQuality, NumberStyles.None, CultureInfo.InvariantCulture) with
+                    | true, quality when quality <= audioQualityLimit ->
+                        monad {
+                            let! newSettings = tryUpdateAudioQuality settings quality
+                            printer.Info <| summarizeUpdate "Audio Quality" (newSettings.AudioQuality.ToString())
+                            { NextAction = Continue; NewSettings = Some newSettings }
+                        }
+                    | _ -> Error rangeMsg
                 else
-                    monad {
-                        let! newSettings = tryUpdateAudioFormat settings format
-                        let audioFormats = String.Join(", ", newSettings.AudioFormats)
-                        printer.Info <| summarizeUpdate "Audio Formats" audioFormats
-                        { NextAction = Continue; NewSettings = Some newSettings }
-                    }
+                    Error $"\"{command}\" is not a valid command. Enter \"%c{Commands.prefix}help\" to see a list of commands."
 
-            elif command |> String.startsWith' Commands.updateAudioQualityPrefix then
-                let inputQuality = extractCommandValue Commands.updateAudioQualityPrefix command
-                let rangeMsg = $"Audio quality must be a number between %d{audioQualityLimit} (lowest) and 0 (highest)."
-
-                match Byte.TryParse(inputQuality, NumberStyles.None, CultureInfo.InvariantCulture) with
-                | true, quality when quality <= audioQualityLimit ->
-                    monad {
-                        let! newSettings = tryUpdateAudioQuality settings quality
-                        printer.Info <| summarizeUpdate "Audio Quality" (newSettings.AudioQuality.ToString())
-                        { NextAction = Continue; NewSettings = Some newSettings }
-                    }
-                | _ -> Error rangeMsg
-            else
-                Error $"\"{command}\" is not a valid command. Enter \"%c{Commands.prefix}help\" to see a list of commands."
+        commandResult |!! Recoverable
 
     /// Processes a single user request, from input to downloading and file post-processing.
     let processBatch
@@ -243,11 +243,8 @@ module Orchestrator =
 
         let processInput settings inputCategory text urlPosition : Result<BatchResults, ProcessError> =
             match inputCategory with
-            | Command ->
-                processCommand printer text settings history
-                |!! Recoverable
-            | Url ->
-                processUrl printer text settings history inputTime categoryCounts[Url] urlPosition
+            | Command -> processCommand printer text settings history
+            | Url -> processUrl printer text settings history inputTime categoryCounts[Url] urlPosition
 
         let deleteLeftoverFiles dirName : Result<string option, string> =
             match Directories.warnIfAnyFiles Directories.maxFilesToShow dirName with
