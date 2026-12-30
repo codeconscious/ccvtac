@@ -16,6 +16,7 @@ open System
 open System.Globalization
 
 module Orchestrator =
+    open CCFSharpUtils
 
     type NextAction =
         | Continue
@@ -44,24 +45,19 @@ module Orchestrator =
         | Recoverable msg
         | Fatal msg -> msg
 
-    let summarizeInput
-        (printer: Printer)
-        (inputs: CategorizedInput list)
-        (counts: CategoryCounts)
-        : unit =
-
-        if List.hasMultiple inputs then
+    let summarizeInput (printer: Printer) categorizedInputs (counts: CategoryCounts) : unit =
+        if List.hasMultiple categorizedInputs then
             let urlSummary = String.plur' "URL"     S counts[Url]
             let cmdSummary = String.plur' "command" S counts[Command]
 
             printer.Info <|
                 match counts[Url], counts[Command] with
-                | u, c when u > 0 && c > 0 -> $"Batch of {urlSummary} and {cmdSummary} entered:"
-                | u, _ when u > 0 ->          $"Batch of {urlSummary} entered:"
-                | _, c when c > 0 ->          $"Batch of {cmdSummary} entered:"
-                | _, _ ->                      "No URLs or commands were entered!"
+                | u, c when forall Num.isPos [u; c] -> $"Batch of {urlSummary} and {cmdSummary} entered:"
+                | u, _ when Num.isPos u             -> $"Batch of {urlSummary} entered:"
+                | _, c when Num.isPos c             -> $"Batch of {cmdSummary} entered:"
+                | _, _                              ->  "No URLs or commands were entered!"
 
-            for input in inputs do
+            for input in categorizedInputs do
                 printer.Info $" • {input.Text}"
 
     let processUrl
