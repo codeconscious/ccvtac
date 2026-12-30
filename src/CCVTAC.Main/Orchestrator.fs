@@ -7,6 +7,7 @@ open CCVTAC.Main.IoUtilities
 open CCVTAC.Main.PostProcessing
 open CCVTAC.Main.Settings.Settings
 open CCVTAC.Main.Settings.Settings.LiveUpdating
+open CCFSharpUtils
 open CCFSharpUtils.Collections
 open CCFSharpUtils.Operators
 open CCFSharpUtils.Text
@@ -16,7 +17,6 @@ open System
 open System.Globalization
 
 module Orchestrator =
-    open CCFSharpUtils
 
     type NextAction =
         | Continue
@@ -33,17 +33,17 @@ module Orchestrator =
         | Recoverable of string
         | Fatal of string
 
+    let private errorText error : string =
+        match error with
+        | Recoverable msg
+        | Fatal msg -> msg
+
     type ToggleSpec =
         { Triggers: string list
           Label: string
           Toggle: UserSettings -> UserSettings
           Read: UserSettings -> bool
           AfterToggle: UserSettings -> unit }
-
-    let private errorText error : string =
-        match error with
-        | Recoverable msg
-        | Fatal msg -> msg
 
     let summarizeInput (printer: Printer) categorizedInputs (counts: CategoryCounts) : unit =
         if List.hasMultiple categorizedInputs then
