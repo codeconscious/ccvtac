@@ -166,10 +166,8 @@ module Settings =
                     Success ()
 
             let run =
-                let comma化 (xs: string seq) = String.Join(", ", xs)
-
                 let audioFormats = settings.AudioFormats
-                let supportedFormats = $"Supported formats: {comma化 supportedAudioFormats}"
+                let supportedFormats = $"Supported formats: {String.comma化 supportedAudioFormats}"
 
                 applicative {
                     let! () = checkWorkingDir settings.WorkingDirectory
@@ -180,7 +178,7 @@ module Settings =
                             "Audio quality must be in the range 10 (lowest quality) and 0 (highest quality)."
                     and! () =
                         let nf = settings.NormalizationForm
-                        let supportedNFs = comma化 supportedNormalizationForms
+                        let supportedNFs = String.comma化 supportedNormalizationForms
                         check
                             (not <| List.contains' nf supportedNormalizationForms)
                             $"\"{nf}\" is an invalid Unicode normalization form. Supported forms: {supportedNFs}."
@@ -191,7 +189,7 @@ module Settings =
                     and! () =
                         check
                             (List.exists (not << isValidAudioFmt) audioFormats)
-                            $"Unsupported audio format(s) found in \"{comma化 audioFormats}\". {supportedFormats}."
+                            $"Unsupported audio format(s) found in \"{String.comma化 audioFormats}\". {supportedFormats}."
 
                     return settings
                 }
