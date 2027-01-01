@@ -46,7 +46,7 @@ module UpdateTextViaPatternsTests =
 
         let actual =
             (fileName, patterns)
-            ||> List.fold (fun acc pattern -> Renamer.updateTextViaPattern (Printer false) true acc pattern)
+            ||> List.fold (fun acc pattern -> Renamer.modifyTextViaPattern (Printer false) true acc pattern)
             |> _.ToString()
 
         Assert.Equal(expected, actual)

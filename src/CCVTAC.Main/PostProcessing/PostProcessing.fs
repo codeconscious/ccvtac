@@ -90,7 +90,7 @@ module PostProcessor =
                     printer.Error err
                     printer.Info "Will delete the remaining files..."
                     match Directories.deleteAllFiles workDir with
-                    | Ok results -> Directories.printDeletionOutcomes printer results
+                    | Ok results -> Directories.printDeletionOutcome printer results
                     | Error e -> printer.Error e
             | Error err ->
                 printer.Error $"Tagging error preventing further post-processing: {err}"

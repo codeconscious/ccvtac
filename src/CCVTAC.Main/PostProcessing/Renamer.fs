@@ -13,7 +13,7 @@ open Startwatch.Library
 
 module Renamer =
 
-    let updateTextViaPattern (printer: Printer) isQuietMode (text: SB) (renamePattern: RenamePattern) : SB =
+    let modifyTextViaPattern (printer: Printer) isQuietMode (text: SB) (renamePattern: RenamePattern) : SB =
         let regex = Regex renamePattern.RegexPattern
 
         let matches = text.ToString() |> regex.Matches |> Rgx.successMatches |> Seq.rev |> Seq.toList
@@ -27,7 +27,7 @@ module Renamer =
 
         /// Builds replacement text by substituting %<n>s placeholders with captured regex group values.
         /// Group values are trimmed, and indexing starts from 1 (because group 0 is the full match).
-        let buildReplacementText (renamePattern: RenamePattern) (m: Match) : string =
+        let buildReplacementText (m: Match) : string =
             let sb = SB renamePattern.ReplaceWithPattern
 
             for i = 1 to m.Groups.Count - 1 do
@@ -43,7 +43,7 @@ module Renamer =
             if not isQuietMode then printSummary ()
 
             for m in matches do
-                let replacementText = buildReplacementText renamePattern m
+                let replacementText = buildReplacementText m
                 text.Remove(m.Index, m.Length).Insert(m.Index, replacementText) |> ignore
 
             text
@@ -66,7 +66,7 @@ module Renamer =
                 let newFileName =
                     userSettings.RenamePatterns
                     |> List.fold
-                        (fun acc -> updateTextViaPattern printer userSettings.QuietMode acc)
+                        (fun acc -> modifyTextViaPattern printer userSettings.QuietMode acc)
                         (SB audioFile.Name)
                     |> _.ToString()
 
