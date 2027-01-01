@@ -8,8 +8,8 @@ open System.Text.Encodings.Web
 open System.Text.Json
 open System.Text.Json.Serialization
 open System.Text.Unicode
-open FSharpPlus.Data
 open FSharpPlus
+open FSharpPlus.Data
 open CCFSharpUtils.Collections
 open CCFSharpUtils.IO
 open CCFSharpUtils.Text
@@ -18,7 +18,7 @@ module Settings =
 
     type Json = Json of string
 
-    let audioQualityLimit = 10uy
+    let audioQualityLimit = 10uy // Determined by yt-dlp.
 
     type RenamePattern = {
         [<JsonPropertyName("regex")>]           RegexPattern: string
@@ -72,7 +72,7 @@ module Settings =
             SplitChapters = true
             SleepSecondsBetweenDownloads = 10us
             SleepSecondsBetweenURLs = 15us
-            AudioFormats = ["best"]
+            AudioFormats = [ "best" ]
             AudioQuality = 0uy
             QuietMode = false
             EmbedImages = true
@@ -96,15 +96,12 @@ module Settings =
         let onOrOff x = if x then "ON" else "OFF"
 
         /// Pluralizes a string by appending "s" to it.
-        let sPlur label count =
-            sprintf "%s" <| String.plur' label S count
+        let sPlur label count = String.plur' label S count
 
-        let tagDetectionPatternCount (patterns: TagDetectionPatterns) =
-            patterns.Title.Length +
-            patterns.Artist.Length +
-            patterns.Album.Length +
-            patterns.Composer.Length +
-            patterns.Year.Length
+        let tagDetectionPatternCount (ps: TagDetectionPatterns) =
+            [ ps.Title; ps.Artist; ps.Album; ps.Composer; ps.Year ]
+            |> map _.Length
+            |> sum
 
         [
             ("Working directory", settings.WorkingDirectory)
@@ -122,7 +119,7 @@ module Settings =
             ("Ignore-upload-year channels", settings.IgnoreUploadYearUploaders.Length |> sPlur "channel")
             ("Do-not-embed-image channels", settings.DoNotEmbedImageUploaders.Length |> sPlur "channel")
             ("Tag-detection patterns", tagDetectionPatternCount settings.TagDetectionPatterns |> sPlur "pattern")
-            ("Rename patterns", settings.RenamePatterns.Length |> sPlur "pattern")
+            ("File-rename patterns", settings.RenamePatterns.Length |> sPlur "pattern")
         ]
 
     let toTable settings : Table =
