@@ -147,7 +147,7 @@ module Settings =
                 then Failure [ errMessage ]
                 else Success ()
 
-            let checkWorkingDir dirName : Validation<string list, unit> =
+            let checkWorkDir dirName : Validation<string list, unit> =
                 if String.hasNoText dirName then
                     Failure [ "No working directory specified." ]
                 elif Dir.dirMissing dirName then
@@ -170,7 +170,7 @@ module Settings =
                 let supportedFormats = $"Supported formats: {String.comma化 supportedAudioFormats}"
 
                 applicative {
-                    let! () = checkWorkingDir settings.WorkingDirectory
+                    let! () = checkWorkDir settings.WorkingDirectory
                     and! () = checkMoveToDir settings.MoveToDirectory
                     and! () =
                         check

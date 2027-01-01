@@ -7,13 +7,13 @@ open System.IO
 module Deleter =
     let private getCollectionFiles
         (collectionMetadata: CollectionMetadata option)
-        (workingDirectory: string)
+        (workDir: string)
         : Result<string array, string> =
 
         match collectionMetadata with
         | None -> Ok [||]
         | Some metadata ->
-            try Ok (Directory.GetFiles(workingDirectory, $"*{metadata.Id}*"))
+            try Ok (Directory.GetFiles(workDir, $"*{metadata.Id}*"))
             with exn -> Error $"Error collecting filenames: {exn.Message}"
 
     let private deleteAll  (printer: Printer) (fileNames: string array) : unit =
@@ -30,11 +30,11 @@ module Deleter =
         (printer: Printer)
         (taggingSetFileNames: string seq)
         (collectionMetadata: CollectionMetadata option)
-        (workingDirectory: string)
+        (workDir: string)
         : unit =
 
         let collectionFileNames =
-            match getCollectionFiles collectionMetadata workingDirectory with
+            match getCollectionFiles collectionMetadata workDir with
             | Ok files ->
                 printer.Debug $"""Found {countFiles' "collection" files.Length}."""
                 files

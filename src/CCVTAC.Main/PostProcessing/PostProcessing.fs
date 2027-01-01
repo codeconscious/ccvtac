@@ -21,10 +21,10 @@ module PostProcessor =
     let private isCollectionMetadataMatch (path: string) : bool =
         collectionMetadataRegex.IsMatch path
 
-    let private getCollectionJson workingDirectoryName : Result<CollectionMetadata, string> =
+    let private getCollectionJson workDirName : Result<CollectionMetadata, string> =
         try
             let fileNames =
-                Directory.GetFiles workingDirectoryName
+                Directory.GetFiles workDirName
                 |> Seq.filter isCollectionMetadataMatch
                 |> Set.ofSeq
 
@@ -37,7 +37,7 @@ module PostProcessor =
                 let json = File.ReadAllText fileName
                 match JsonSerializer.Deserialize<CollectionMetadata> json with
                 | Null -> Error $"Deserialized collection metadata for \"{fileName}\" was null."
-                | NonNull parsedData -> Ok parsedData
+                | NonNull parsed -> Ok parsed
         with
         | ex -> Error ex.Message
 
@@ -55,16 +55,16 @@ module PostProcessor =
 
     let run (printer: Printer) settings mediaType : unit =
         let watch = Watch()
-        let workingDirectory = settings.WorkingDirectory
+        let workDir = settings.WorkingDirectory
 
         printer.Info "Starting post-processing..."
 
-        match generateTaggingSets workingDirectory with
+        match generateTaggingSets workDir with
         | Error _ ->
-            printer.Error $"No tagging sets were generated for directory {workingDirectory}, so tagging cannot be done."
+            printer.Error $"No tagging sets were generated for directory {workDir}, so tagging cannot be done."
         | Ok taggingSets ->
             let collectionJson =
-                match getCollectionJson workingDirectory with
+                match getCollectionJson workDir with
                 | Error e ->
                     printer.Debug $"No playlist or channel metadata found: {e}"
                     None
@@ -73,23 +73,23 @@ module PostProcessor =
                     Some cm
 
             if settings.EmbedImages then
-                ImageProcessor.run printer workingDirectory
+                ImageProcessor.run printer workDir
 
             match Tagger.run printer settings taggingSets collectionJson mediaType with
             | Ok msg ->
                 printer.Info msg
-                Renamer.run printer settings workingDirectory
+                Renamer.run printer settings workDir
                 Mover.run printer taggingSets collectionJson settings true
 
                 let allTaggingSetFiles = taggingSets |> List.collect allFiles
-                Deleter.run printer allTaggingSetFiles collectionJson workingDirectory
+                Deleter.run printer allTaggingSetFiles collectionJson workDir
 
-                match Directories.warnIfAnyFiles 20 workingDirectory with
+                match Directories.warnIfAnyFiles 20 workDir with
                 | Ok _ -> ()
                 | Error err ->
                     printer.Error err
                     printer.Info "Will delete the remaining files..."
-                    match Directories.deleteAllFiles workingDirectory with
+                    match Directories.deleteAllFiles workDir with
                     | Ok results -> Directories.printDeletionOutcomes printer results
                     | Error e -> printer.Error e
             | Error err ->

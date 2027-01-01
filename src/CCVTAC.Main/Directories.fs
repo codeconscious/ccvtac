@@ -33,7 +33,7 @@ module Directories =
             Directory.GetFiles(dirName, allFilesSearchPattern, EnumerationOptions())
             |> Array.filter (fun filePath -> not (ignoreFiles |> List.exists filePath.EndsWith)))
 
-    let deleteAllFiles workingDirectory : Result<OutcomeCounts option, string> =
+    let deleteAllFiles workDir : Result<OutcomeCounts option, string> =
         let delete fileNames =
             if Seq.isEmpty fileNames then
                 None
@@ -50,7 +50,7 @@ module Directories =
                 Some { Successes = List.ofSeq successes
                        Failures  = List.ofSeq failures }
 
-        delete <<| getDirectoryFileNames workingDirectory None
+        delete <<| getDirectoryFileNames workDir None
 
     let printDeletionOutcomes (printer: Printer) outcome : unit =
         match outcome with
